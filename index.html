@@ -88,7 +88,7 @@ footer .bar{justify-content:flex-start;margin-block:12px}
 .chk span,.chk small{color:inherit;margin:0}.map{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center}
 #impText,#prompt{font:14px/1.5 ui-monospace,Menlo,monospace;word-break:normal}#impText{font-size:16px}summary{cursor:pointer;padding-block:8px;color:var(--blue)}
 #impDlg ol{margin:0;padding-left:22px;display:grid;gap:4px}
-#items .sp,#items i{display:none}#items i{font-style:normal;font-size:12px}#items button{position:relative}#sum{padding-top:20px;font-weight:600}#sum .link{font-weight:600;min-height:0;padding:0 2px}
+#items .sp,#items i{display:none}#items i{font-style:normal;font-size:12px}#items button{position:relative}#sum{padding-top:20px;display:flex;justify-content:space-between;gap:12px;font-size:15px;color:var(--sub)}
 #cards,#nav{display:none}
 @media screen and (max-width:820px){
 body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
@@ -280,7 +280,7 @@ function render(){
     return `<button aria-pressed="${i.id==sel}" data-i="${esc(i.id)}"><span class="nm">${esc(i.name)}</span><b class="vl ${j?'off':''}"><i aria-hidden="true">${arrow(j)}</i>${esc(v.t)}</b><small class="dt">${q?`이전 ${esc(q.t)}`:kd(v.r.date)}</small><span class="st ${j?'off':'sub'}">${j==null?(l?'비교 불가':'범위 미설정'):j?arrow(j)+(j>0?'높음':'낮음'):l.w=='목표'?'목표 안':'범위 안'}</span>${spark(s,j)}</button>`}).join('');
   const out=u.map(i=>{const v=series(i.id).at(-1);return{i,v,j:judge(v,lim(i))}}),off=out.filter(o=>o.j);
   $('sum').hidden=!u.length;
-  $('sum').innerHTML=u.length?`최근 검사 ${kd(recs().at(-1).date)} · `+(off.length?`범위 밖 ${off.length}개: ${off.map(o=>`<button class="link" data-i="${esc(o.i.id)}">${esc(o.i.name.replace(/\s*\(.*\)/,''))} ${arrow(o.j)}${esc(o.v.t)}</button>`).join(', ')}`:out.some(o=>o.j===0)?'비교한 항목은 모두 범위 안':'비교할 범위가 없습니다'):'';
+  $('sum').innerHTML=u.length?`<span>최근 검사 ${kd(recs().at(-1).date)}</span>${off.length?`<b class="off">범위 밖 ${off.length}개</b>`:out.some(o=>o.j===0)?'<span>모두 범위 안</span>':''}`:'';
   const opened=new Set([...$('cards').querySelectorAll('details[open]')].map(d=>d.dataset.k)),first=!$('cards').querySelector('details');
   const rr=recs().reverse(),mark=(hi,lo)=>events().reverse().filter(e=>(!hi||e.date<=hi)&&(!lo||e.date>lo)).map(e=>`<p class="evp">${esc(e.name)} ${kd(e.date)}</p>`).join('');
   $('cards').innerHTML=mark('',rr[0]?.date)+rr.map((r,n)=>{const L=S.items.filter(i=>r.vals[i.id]).map(i=>{const v=val(r.vals[i.id]);return{i,v,j:judge(v,lim(i))}}),o=L.filter(x=>x.j),d=doseAt(r.date);
@@ -385,7 +385,6 @@ $('sAdd').onclick=()=>{$('sItems').insertAdjacentHTML('beforeend',itemRow({...I(
 $('setBtn').onclick=setForm;$('goalBtn').onclick=()=>{setForm();$('sItems').querySelector(`[data-i="${sel}"] [data-k=glo]`)?.focus()};
 $('addRec').onclick=$('addFirst').onclick=()=>recForm();$('addDose').onclick=()=>doseForm();
 $('items').onclick=e=>{const b=e.target.closest('[data-i]');if(b){choose(b.dataset.i);$('items').querySelector('[aria-pressed=true]').focus({preventScroll:true})}};
-$('sum').onclick=e=>{const b=e.target.closest('[data-i]');if(b)choose(b.dataset.i)};
 $('nav').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tab(b.dataset.t);scrollTo(0,0)}};
 $('cards').onclick=e=>{const b=e.target.closest('[data-r]');if(b)recForm(b.dataset.r)};
 $('table').onclick=e=>{const b=e.target.closest('[data-r]');if(b)recForm(b.dataset.r)};
