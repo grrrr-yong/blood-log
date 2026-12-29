@@ -38,7 +38,7 @@ header{background:var(--sky)}header .wrap{display:flex;align-items:center;gap:10
 #hero b{font-size:56px;line-height:1.15;letter-spacing:-.03em;font-variant-numeric:tabular-nums}#hero b+span{color:var(--sub);margin-left:6px}
 #hDate{text-align:right;font-weight:600;padding-bottom:9px}#hDate small{display:block;font-weight:400}
 #hTag{display:inline-block;border-radius:99px;padding:2px 12px;font-size:14px;font-weight:700;background:var(--soft);color:var(--sub)}#hTag.off{background:var(--red);color:light-dark(#fff,#2a0a12)}#hTag:empty{display:none}
-.plot{position:relative}#zoomOut{position:absolute;right:0;top:-4px;font-size:14px;min-height:36px;padding:4px 12px}
+.plot{position:relative}#zoomOut{margin-left:auto;font-size:14px;min-height:40px;padding:4px 14px}
 #chart{width:100%;height:200px;display:block;touch-action:pan-y;margin-top:6px}#chart:focus-visible{border-radius:16px}
 #chart text{font-size:13px;fill:var(--sub)}
 .card{border-top:1px solid var(--line);padding:10px 0;margin-top:10px}
@@ -101,7 +101,7 @@ label>span,.lab{display:block;font-size:14px;color:var(--sub);margin-bottom:3px}
   </div>
   <section id="look"><div class="wrap">
     <div id="hero" aria-live="polite"><div><span id="hTag"></span><br><b id="hVal"></b><span id="hUnit"></span></div><div id="hDate"></div></div>
-    <div class="plot"><svg id="chart" role="img" tabindex="0"></svg><button id="zoomOut" hidden>전체 보기</button></div><p class="sub" id="cSub"></p>
+    <div class="plot"><svg id="chart" role="img" tabindex="0"></svg></div><div class="bar"><p class="sub" id="cSub"></p><button id="zoomOut" hidden></button></div>
   </div></section>
   <div class="wrap"><div class="card" id="items" aria-label="항목별 최근 결과"><div id="keep"></div><details id="rest"><summary><span id="restN"></span><b class="off" id="restOff"></b></summary><div id="others"></div></details></div>
   <div class="card" id="cards" aria-label="날짜별 기록"></div><div id="table"></div></div>
@@ -183,7 +183,8 @@ const clean=o=>{
   const taken={};for(const[d,t]of Object.entries(o.taken||{}))if(okDate(d))taken[d]=/^\d\d:\d\d$/.test(t)?t:'';
   return{v:1,items,recs,doses,events,taken,next:o.next&&okDate(o.next.date)?{date:o.next.date,note:str(o.next.note)}:null,backup:okDate(o.backup)?o.backup:null};
 };
-let view=null,geo=null;
+/* view: 확대한 기간, past: 기준선 전까지 보는 중 */
+let view=null,geo=null,past=false;
 let S=fresh(),demo=false,sel='',pts=[],hot=-1,blocked=false,undo=null,tt;
 const fail=m=>{$('err').hidden=!m;$('err').firstElementChild.textContent=m||''};
 const load=()=>{let raw;
@@ -216,12 +217,12 @@ const keeper=()=>{const m=Math.min(2,Math.max(0,...S.items.filter(i=>!i.hide).ma
 const order=L=>{const k=keeper();return L.sort((a,b)=>k(b)-k(a)||times(b.id)-times(a.id))};
 const used=()=>order(S.items.filter(i=>!i.hide&&times(i.id)));
 
-/* 작은 그래프는 마지막 결과 직전의 기준선부터만 그린다 */
+/* 마지막 결과 직전의 기준선부터. 작은 그래프는 그중 최근 5번만 */
 const recent=s=>{const e=events().filter(e=>e.date<=s.at(-1).r.date).pop();return e?s.filter(p=>p.r.date>=e.date):s};
 const spark=(s,j)=>{const lg=Math.min(...s.map(p=>p.n))>0&&Math.max(...s.map(p=>p.n))/Math.min(...s.map(p=>p.n))>=40,f=s.map(p=>lg?Math.log(p.n):p.n),a=Math.min(...f),z=Math.max(...f),x0=s[0].x,x1=s.at(-1).x;
   const P=s.map((p,k)=>[x1>x0?5+(p.x-x0)/(x1-x0)*66:71,z>a?29-(f[k]-a)/(z-a)*24:17]),e=P.at(-1);
   return`<svg class="sp" viewBox="0 0 76 34" aria-hidden="true"><path d="M${P.map(p=>p.join(' ')).join('L')}" fill="none" stroke="var(--mark)" stroke-width="2" stroke-linejoin="round"/><circle cx="${e[0]}" cy="${e[1]}" r="4" fill="${j?'var(--red)':'var(--mark)'}"/></svg>`};
-const choose=id=>{sel=id;view=null;hot=-1;try{localStorage.setItem(KEY+'-sel',id)}catch{}render();scrollTo({top:0})};
+const choose=id=>{sel=id;view=null;past=false;hot=-1;try{localStorage.setItem(KEY+'-sel',id)}catch{}render();scrollTo({top:0})};
 const short=n=>n.replace(/\s*\(.*\)/,'');
 const DESC={glu:'공복 상태의 혈당',a1c:'최근 3개월 평균 혈당',chol:'전체 콜레스테롤',ldl:'나쁜 콜레스테롤',hdl:'좋은 콜레스테롤',trig:'혈액 속 지방',ast:'간 수치',alt:'간 수치',cr:'신장 수치',hb:'빈혈 수치',tsh:'갑상선자극호르몬',ft4:'갑상선호르몬',t3:'갑상선호르몬',tg:'티로글로불린',tgab:'티로글로불린 항체',pth:'부갑상선호르몬'};
 const state=(j,l)=>j==null?(l?'비교 불가':''):j?(j>0?'▲ 높음':'▼ 낮음'):l.w=='목표'?'목표 범위':'정상 범위';
@@ -235,7 +236,7 @@ function render(){
   $('bk').textContent=S.backup?kd(S.backup):'아직 없음';
   if(!u.some(i=>i.id==sel)&&u.length)sel=u[0].id;
   const kp=keeper(),line=i=>{const s=series(i.id),v=s.at(-1),l=lim(i),j=judge(v,l);
-    return `<button aria-pressed="${i.id==sel}" data-i="${esc(i.id)}"><span class="nm">${esc(short(i.name))}</span>${spark(recent(s),j)}<b class="vl ${j?'off':''}"><i aria-hidden="true">${arrow(j)}</i>${esc(v.t)}</b><span class="sr">${state(j,l)}</span></button>`},others=u.filter(i=>!kp(i)),bad=others.filter(i=>judge(series(i.id).at(-1),lim(i))).length;
+    return `<button aria-pressed="${i.id==sel}" data-i="${esc(i.id)}"><span class="nm">${esc(short(i.name))}</span>${spark(recent(s).slice(-5),j)}<b class="vl ${j?'off':''}"><i aria-hidden="true">${arrow(j)}</i>${esc(v.t)}</b><span class="sr">${state(j,l)}</span></button>`},others=u.filter(i=>!kp(i)),bad=others.filter(i=>judge(series(i.id).at(-1),lim(i))).length;
   $('keep').innerHTML=u.filter(kp).map(line).join('');$('others').innerHTML=others.map(line).join('');$('rest').hidden=!others.length;if(others.length==u.length)$('rest').open=true;
   $('restN').textContent=`그 외 ${others.length}개`;$('restOff').textContent=bad?`범위 밖 ${bad}`:'';
   const cur=u.find(i=>i.id==sel),on=!!cur&&kp(cur);$('star').hidden=!cur;$('star').setAttribute('aria-pressed',on);$('star').setAttribute('aria-label','계속 보기');
@@ -252,17 +253,17 @@ function draw(){
   const svg=$('chart'),W=svg.clientWidth,it=S.items.find(i=>i.id==sel);
   if(!W||!it)return;
   const all=series(sel);if(!all.length)return;
-  const s=all,l=lim(it);
+  const late=recent(all),cut=late.length<all.length,s=past?all:late,l=lim(it),from=cut&&!past?events().filter(e=>e.date<=all.at(-1).r.date).pop().date:'',evs=events().filter(e=>e.date>=from);
   $('cTitle').innerHTML=`${esc(short(it.name))}${DESC[sel]?`<small>${DESC[sel]}</small>`:''}`;
-  const b=[l?.lo,l?.hi].filter(x=>x!=null),H=svg.clientHeight||220,L=b.length?36:44,R=W-10,T=events().length?34:14,B=H-28;
+  const b=[l?.lo,l?.hi].filter(x=>x!=null),H=svg.clientHeight||220,L=b.length?36:44,R=W-10,T=evs.length?34:14,B=H-28;
   let x0=s[0].x,x1=s.at(-1).x;
   /* 가까운 기준선은 그래프를 넓혀 포함하고, 너무 먼 것은 글로만 알린다 */
-  const reach=Math.max((x1-x0)/2,180*DAY),ev=events().map(e=>({...e,x:ms(e.date)})),far=ev.filter(e=>e.x<x0-reach||e.x>x1+reach),inn=ev.filter(e=>!far.includes(e));
+  const reach=Math.max((x1-x0)/2,180*DAY),ev=evs.map(e=>({...e,x:ms(e.date)})),far=ev.filter(e=>e.x<x0-reach||e.x>x1+reach),inn=ev.filter(e=>!far.includes(e));
   for(const e of inn){x0=Math.min(x0,e.x);x1=Math.max(x1,e.x)}
   const pad=Math.max((x1-x0)*.03,(x1-x0<60*DAY?30:0)*DAY);x0-=pad;x1+=pad;
   /* 확대한 기간. 전체 범위를 벗어나지 않게 맞춘다 */
   const full=[x0,x1];if(view){const w=Math.min(x1-x0,Math.max(20*DAY,view[1]-view[0])),q=Math.max(x0,Math.min(x1-w,view[0]));view=w>(x1-x0)*.98?null:[q,q+w]}
-  if(view)[x0,x1]=view;$('zoomOut').hidden=!view;geo={L,R,full,x0,x1};
+  if(view)[x0,x1]=view;$('zoomOut').hidden=!view&&!cut;$('zoomOut').textContent=view?'확대 취소':past?'기준선 이후만':'전체 보기';geo={L,R,full,x0,x1};
   const vis=s.filter(p=>p.x>=x0&&p.x<=x1);
   const ys=[...(vis.length?vis:s).map(p=>p.n),...b],mn=Math.min(...ys),mx=Math.max(...ys);
   const log=mn>0&&mx/mn>=40;let lo,hi,tk;
@@ -307,7 +308,7 @@ $('chart').onpointermove=e=>{if(!geo)return;if(!fin.has(e.pointerId)){if(e.point
   else{if(Math.abs(x-was)>=6)moved=true;near(e)}};
 const lift=e=>{if(!fin.delete(e.pointerId))return;if(fin.size){grab=[...fin.values()].map(at);return}
   if(e.type=='pointerup'&&!moved){near(e);const x=cx(e);if(e.timeStamp-tapAt[0]<320&&Math.abs(x-tapAt[1])<28){view?whole():zoom(at(x),2.5);tapAt=[0,0]}else tapAt=[e.timeStamp,x]}};
-$('chart').onpointerup=$('chart').onpointercancel=lift;$('zoomOut').onclick=whole;
+$('chart').onpointerup=$('chart').onpointercancel=lift;$('zoomOut').onclick=()=>{if(!view){past=!past;hot=-1}whole()};
 $('chart').addEventListener('wheel',e=>{if(e.ctrlKey&&geo){e.preventDefault();zoom(at(cx(e)),Math.exp(-e.deltaY/200))}},{passive:false});
 $('chart').onpointerleave=e=>{if(e.pointerType=='mouse'&&!view&&!fin.size)hide()};$('chart').onblur=()=>{if(!view)hide()};
 $('chart').onkeydown=e=>{if(e.key=='+'||e.key=='=')return zoom(pts[hot].x,2);if(e.key=='-')return zoom(pts[hot].x,.5);if(e.key=='0')return whole();const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d&&pts.length){e.preventDefault();show(hot<0?pts.length-1:Math.max(0,Math.min(pts.length-1,hot+d)))}};
