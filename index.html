@@ -152,7 +152,7 @@ label>span,.lab{display:block;font-size:14px;color:var(--sub);margin-bottom:3px}
 </form></dialog>
 <dialog id="setDlg" aria-labelledby="setH"><form novalidate>
   <h2 id="setH">정상 범위와 목표</h2>
-  <p class="sub">처음 범위는 일반적인 예시예요. 내 검사지 값으로 바꾸고, 주치의가 정한 목표가 있으면 넣으세요. 단위를 바꿔도 적어 둔 수치는 환산되지 않아요.</p>
+  <p class="sub">정상 범위는 검사지를 넣으면 자동으로 채워져요. 목표는 주치의가 정한 값이 있을 때만 적으세요.</p>
   <div id="sItems" style="display:grid;gap:12px"></div>
   <button type="button" id="sAdd">항목 추가</button>
   <p class="warn" role="alert"></p>
@@ -177,7 +177,7 @@ const fresh=()=>({v:1,items:[I('glu','공복혈당','mg/dL',70,99),I('a1c','당�
 const clean=o=>{
   if(!o||typeof o!='object'||!Array.isArray(o.items)||!Array.isArray(o.recs))throw Error('형식이 다름');
   const str=x=>typeof x=='string'?x:'', n=x=>typeof x=='number'&&isFinite(x)?x:null, id=x=>typeof x=='string'&&/^[\w-]{1,40}$/.test(x)?x:uid();
-  const items=o.items.map(i=>({id:id(i.id),name:str(i.name)||'이름 없음',unit:str(i.unit),lo:n(i.lo),hi:n(i.hi),glo:n(i.glo),ghi:n(i.ghi),hide:!!i.hide,...(typeof i.pin=='boolean'&&{pin:i.pin})}));
+  const items=o.items.map(i=>({id:id(i.id),name:str(i.name)||'이름 없음',unit:str(i.unit),lo:n(i.lo),hi:n(i.hi),glo:n(i.glo),ghi:n(i.ghi),hide:!!i.hide,...(typeof i.pin=='boolean'&&{pin:i.pin}),...(okDate(i.ref)&&{ref:i.ref})}));
   for(const d of fresh().items)if(!items.some(i=>i.id==d.id))items.push(d);
   const recs=o.recs.map(r=>{if(!okDate(r.date))throw Error('날짜 오류');const vals={};for(const i of items){const v=val(r.vals?.[i.id]);if(v)vals[i.id]=v.t}return{id:id(r.id),date:r.date,place:str(r.place),note:str(r.note),vals}});
   const doses=(o.doses||[]).filter(d=>okDate(d.date)&&n(d.mcg)!=null).map(d=>({id:id(d.id),date:d.date,mcg:d.mcg,note:str(d.note)}));
@@ -200,7 +200,9 @@ const commit=(msg,fn)=>{$('moreDlg').close();$('logDlg').close();undo=JSON.strin
 const toast=(msg,u)=>{const t=$('toast');t.firstElementChild.textContent=msg;t.lastElementChild.hidden=!u;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,8000)};
 $('toast').lastElementChild.onclick=()=>{S=JSON.parse(undo);save();render();toast('되돌렸습니다')};
 
-const lim=i=>i.glo!=null||i.ghi!=null?{lo:i.glo,hi:i.ghi,w:'목표'}:i.lo!=null||i.hi!=null?{lo:i.lo,hi:i.hi,w:'정상 범위'}:null;
+/* ref는 범위가 적힌 검사지 날짜(직접 고치면 고친 날). ref가 없고 처음 값 그대로면 예시 범위다 */
+const DEF=new Map(fresh().items.map(i=>[i.id,i])),isEx=i=>{const d=DEF.get(i.id);return!i.ref&&!!d&&(d.lo!=null||d.hi!=null)&&d.lo==i.lo&&d.hi==i.hi};
+const lim=i=>i.glo!=null||i.ghi!=null?{lo:i.glo,hi:i.ghi,w:'목표'}:i.lo!=null||i.hi!=null?{lo:i.lo,hi:i.hi,w:'정상 범위',ex:isEx(i)}:null;
 const rng=l=>l.lo==null?`${l.hi} 이하`:l.hi==null?`${l.lo} 이상`:`${l.lo}–${l.hi}`;
 /* 1 높음, -1 낮음, 0 범위 안, null 비교 불가 */
 const judge=(v,l)=>{if(!l)return null;const{op,n}=v,{lo,hi}=l;
@@ -228,7 +230,7 @@ const spark=(s,j)=>{const lg=Math.min(...s.map(p=>p.n))>0&&Math.max(...s.map(p=>
 const choose=id=>{sel=id;home=true;hot=-1;try{localStorage.setItem(KEY+'-sel',id)}catch{}render();scrollTo({top:0})};
 const short=n=>n.replace(/\s*\(.*\)/,'');
 const DESC={glu:'공복 상태의 혈당',a1c:'최근 3개월 평균 혈당',chol:'전체 콜레스테롤',ldl:'나쁜 콜레스테롤',hdl:'좋은 콜레스테롤',trig:'혈액 속 지방',ast:'간 수치',alt:'간 수치',cr:'신장 수치',hb:'빈혈 수치',tsh:'갑상선자극호르몬',ft4:'갑상선호르몬',t3:'갑상선호르몬',tg:'티로글로불린',tgab:'티로글로불린 항체',pth:'부갑상선호르몬'};
-const state=(j,l)=>j==null?(l?'비교 불가':''):j?(j>0?'▲ 높음':'▼ 낮음'):l.w=='목표'?'목표 범위':'정상 범위';
+const state=(j,l)=>j==null?(l?'비교 불가':''):(j?(j>0?'▲ 높음':'▼ 낮음'):l.w=='목표'?'목표 범위':'정상 범위')+(l.ex?' · 예시 기준':'');
 function render(){
   const has=S.recs.length>0,u=used(),el=events();
   $('demoBar').hidden=!demo;$('empty').hidden=has;$('logBtn').hidden=!has;$('logN').textContent=`${S.recs.length}번`;$('look').hidden=$('items').hidden=$('cTitle').hidden=!u.length;$('app').hidden=!!u.length;
@@ -352,15 +354,16 @@ const openNext=setup('nextDlg',()=>{const date=$('nDate').value;if(!okDate(date)
 $('nextBtn').onclick=()=>{$('nDate').value=S.next?.date||'';$('nNote').value=S.next?.note||'';openNext(!!S.next)};
 
 const F=[['lo','정상 최저'],['hi','정상 최고'],['glo','목표 최저'],['ghi','목표 최고']];
-const itemRow=i=>`<fieldset class="item" data-i="${esc(i.id)}" style="margin:0"><div class="two"><label><span>항목</span><input data-k="name" value="${esc(i.name)}"></label><label><span>단위</span><input data-k="unit" value="${esc(i.unit)}"></label></div><div class="four">${F.map(([k,n])=>`<label><span>${n}</span><input data-k="${k}" inputmode="decimal" value="${i[k]??''}"></label>`).join('')}</div><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-k="hide" ${i.hide?'checked':''} style="width:20px;min-height:20px"> 숨기기 (기록은 남습니다)</label></fieldset>`;
+const itemRow=i=>`<fieldset class="item" data-i="${esc(i.id)}" style="margin:0">${i.ref||isEx(i)?`<small>${i.ref?`${kd(i.ref)} 기준`:'예시 범위'}</small>`:''}<div class="two"><label><span>항목</span><input data-k="name" value="${esc(i.name)}"></label><label><span>단위</span><input data-k="unit" value="${esc(i.unit)}"></label></div><div class="four">${F.map(([k,n])=>`<label><span>${n}</span><input data-k="${k}" inputmode="decimal" value="${i[k]??''}"></label>`).join('')}</div><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-k="hide" ${i.hide?'checked':''} style="width:20px;min-height:20px"> 숨기기 (기록은 남습니다)</label></fieldset>`;
 const openSet=setup('setDlg',()=>{const out=[];
-  for(const f of $('sItems').children){const g=k=>f.querySelector(`[data-k=${k}]`),o={id:f.dataset.i,name:g('name').value.trim(),unit:g('unit').value.trim(),hide:g('hide').checked},pin=S.items.find(i=>i.id==o.id)?.pin;if(pin!=null)o.pin=pin;
-    if(!o.name){g('name').focus();return'항목 이름을 적어 주세요.'}
-    for(const[k,n]of F){const t=g(k).value.trim();o[k]=t?num(t):null;if(t&&o[k]==null){g(k).focus();return`‘${o.name}’의 ${n}은 숫자로 적어 주세요.`}}
-    for(const[a,b]of[['lo','hi'],['glo','ghi']])if(o[a]!=null&&o[b]!=null&&o[a]>=o[b]){g(a).focus();return`‘${o.name}’의 최저가 최고보다 작아야 합니다.`}
+  for(const f of $('sItems').querySelectorAll('fieldset')){const bad=k=>{const d=f.closest('details');if(d)d.open=true;f.querySelector(`[data-k=${k}]`).focus()};const g=k=>f.querySelector(`[data-k=${k}]`),o={id:f.dataset.i,name:g('name').value.trim(),unit:g('unit').value.trim(),hide:g('hide').checked},pin=S.items.find(i=>i.id==o.id)?.pin;if(pin!=null)o.pin=pin;
+    if(!o.name){bad('name');return'항목 이름을 적어 주세요.'}
+    for(const[k,n]of F){const t=g(k).value.trim();o[k]=t?num(t):null;if(t&&o[k]==null){bad(k);return`‘${o.name}’의 ${n}은 숫자로 적어 주세요.`}}
+    for(const[a,b]of[['lo','hi'],['glo','ghi']])if(o[a]!=null&&o[b]!=null&&o[a]>=o[b]){bad(a);return`‘${o.name}’의 최저가 최고보다 작아야 합니다.`}
+    const w=S.items.find(i=>i.id==o.id);if(w&&w.lo==o.lo&&w.hi==o.hi){if(w.ref)o.ref=w.ref}else if(o.lo!=null||o.hi!=null)o.ref=today();
     out.push(o)}
-  commit('설정을 저장했습니다',()=>S.items=out)});
-const setForm=()=>{$('sItems').innerHTML=S.items.map(itemRow).join('');openSet()};
+  commit('설정을 저장했습니다',()=>{const at=new Map(S.items.map((i,n)=>[i.id,n]));S.items=out.sort((a,b)=>(at.get(a.id)??1e3)-(at.get(b.id)??1e3))})});
+const setForm=()=>{const L=order([...S.items]),a=L.filter(i=>times(i.id)),b=L.filter(i=>!times(i.id));$('sItems').innerHTML=a.map(itemRow).join('')+(b.length?`<details class="fold"${a.length?'':' open'}><summary>검사 기록이 없는 항목 ${b.length}개</summary><div>${b.map(itemRow).join('')}</div></details>`:'');openSet()};
 $('sAdd').onclick=()=>{$('sItems').insertAdjacentHTML('beforeend',itemRow({...I(uid(),'','')}));$('sItems').lastElementChild.querySelector('input').focus()};
 $('setBtn').onclick=setForm;
 $('addFirst').onclick=()=>recForm();
@@ -391,7 +394,13 @@ const pval=s=>{let t=String(s??'').trim().replace(/^'/,'').replace('＜','<').re
 const csvRows=t=>{const d=(t.split('\n')[0].match(/\t/g)||[]).length?'\t':',',o=[[]];let c='',q=false;
   for(let i=0;i<t.length;i++){const x=t[i];if(q){if(x=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=x}else if(x=='"'&&!c)q=true;else if(x==d){o.at(-1).push(c.trim());c=''}else if(x=='\n'){o.at(-1).push(c.trim());c='';o.push([])}else if(x!='\r')c+=x}
   o.at(-1).push(c.trim());return o.filter(r=>r.some(Boolean))};
+const LO=['low','Low','LOW','ref_low','min','lower','하한'],HI=['high','High','HIGH','ref_high','max','upper','상한'],RG=['range','ref','ref_range','reference','reference_range','참고치','참고범위','정상범위'];
 const pick=(o,...k)=>{for(const x of k)if(o[x]!=null&&o[x]!=='')return o[x];return null};
+/* low·high가 따로 있거나 "0.4-4.0", "<115"처럼 한 칸에 적힌 범위 */
+const bare=x=>x==null?x:String(x).replace(/[<>≤≥＜＞=~\s]/g,'');
+const span=o=>{const low=pick(o,...LO),high=pick(o,...HI);if(low!=null||high!=null)return{low:bare(low),high:bare(high)};
+  const t=String(pick(o,...RG)??'').replace(/\s/g,''),m=/^([\d.]+)[-~–]([\d.]+)/.exec(t);if(m)return{low:m[1],high:m[2]};
+  const u=/^[<≤~]=?([\d.]+)/.exec(t);if(u)return{low:null,high:u[1]};const l=/^[>≥]=?([\d.]+)/.exec(t);return{low:l?l[1]:null,high:null}};
 /* 어떤 모양이든 {date,place,note,item,value,unit,low,high} 목록으로 편다 */
 const flatten=text=>{
   let t=String(text).replace(/^\ufeff/,'').trim();const fence=/```[a-z]*\s*\n([\s\S]*?)```/i.exec(t);if(fence)t=fence[1].trim();
@@ -403,13 +412,13 @@ const flatten=text=>{
     const L=Array.isArray(j)?j:Array.isArray(j.results)?j.results:[j],out=[];
     for(const r of L){if(!r||typeof r!='object')continue;const b={date:pick(r,'date','검사일'),place:pick(r,'place','hospital','병원')||'',note:pick(r,'note','메모')||''};
       const v=r.values??r.tests??r.items;
-      const one=(x,n)=>out.push({...b,item:n??pick(x,'item','name','항목'),value:pick(x,'value','result','결과'),unit:pick(x,'unit','단위')||'',low:pick(x,'low','ref_low'),high:pick(x,'high','ref_high')});
+      const one=(x,n)=>out.push({...b,item:n??pick(x,'item','name','항목'),value:pick(x,'value','result','결과'),unit:pick(x,'unit','단위')||'',...span(x)});
       if(Array.isArray(v))v.forEach(x=>x&&one(x));else if(v&&typeof v=='object')for(const k in v)one(v[k]&&typeof v[k]=='object'?v[k]:{value:v[k]},k);else if(pick(r,'item','name','항목'))one(r)}
     return out}
   const R=csvRows(t),H=R.shift(),at=(...n)=>H.findIndex(h=>n.includes(h.toLowerCase())),d=at('date','검사일','날짜');
   if(d<0)throw Error('JSON이나 CSV로 읽지 못했습니다. CSV라면 첫 줄에 date 열이 있어야 합니다.');
-  const pl=at('place','hospital','병원'),no=at('note','메모'),it=at('item','name','항목'),va=at('value','result','결과','수치'),un=at('unit','단위'),lo=at('low','ref_low'),hi=at('high','ref_high'),out=[];
-  if(it>=0&&va>=0)return R.map(r=>({date:r[d],place:r[pl]||'',note:r[no]||'',item:r[it],value:r[va],unit:r[un]||'',low:r[lo],high:r[hi]}));
+  const pl=at('place','hospital','병원'),no=at('note','메모'),it=at('item','name','항목'),va=at('value','result','결과','수치'),un=at('unit','단위'),lo=at(...LO),hi=at(...HI),rr=at(...RG),out=[];
+  if(it>=0&&va>=0)return R.map(r=>({date:r[d],place:r[pl]||'',note:r[no]||'',item:r[it],value:r[va],unit:r[un]||'',...span({low:r[lo],high:r[hi],range:r[rr]})}));
   for(const r of R)H.forEach((h,c)=>{if([d,pl,no].includes(c)||/^약 용량/.test(h)||!r[c])return;const m=/^(.*?)\s*\(([^()]*\/[^()]*)\)$/.exec(h);out.push({date:r[d],place:r[pl]||'',note:(r[no]||'').replace(/^'/,''),item:m?m[1]:h,value:r[c],unit:m?m[2]:''})});
   return out};
 let raw=[],pick2={},plan=[];
@@ -430,26 +439,26 @@ function analyze(){
     const g=x=>{const n=num(x);return n==null?null:+(n*f).toPrecision(6)};
     plan.push({date,place,note:String(e.note||'').trim(),i,nw,t,on:old==null&&!dup,why:why.join(' · '),lo:g(e.low),hi:g(e.high)})}
   plan.sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
-  const rg=ranges();
-  $('pv').innerHTML=(unk.size?`<div class="item"><b>앱에 없는 항목</b>${[...unk].map(([k,u])=>`<label class="map"><span>${esc(u.name)} ${esc(u.unit)}</span><select data-m="${esc(k)}"><option value="">가져오지 않음</option><option value="new"${pick2[k]=='new'?' selected':''}>새 항목으로 추가</option>${S.items.map(i=>`<option value="${esc(i.id)}"${pick2[k]==i.id?' selected':''}>${esc(i.name)}</option>`).join('')}</select></label>`).join('')}</div>`:'')
+  const rg=ranges(),keepOld=$('pr')?.checked===false;
+  $('pv').innerHTML=(rg.length?`<label class="chk"><input type="checkbox" id="pr" ${keepOld?'':'checked'}><span>검사지의 정상 범위 쓰기<br><small>${rg.map(r=>`${esc(r.i.name)} ${rng(r)}`).join(', ')}</small></span></label>`:'')
+   +(unk.size?`<div class="item"><b>앱에 없는 항목</b>${[...unk].map(([k,u])=>`<label class="map"><span>${esc(u.name)} ${esc(u.unit)}</span><select data-m="${esc(k)}"><option value="">가져오지 않음</option><option value="new"${pick2[k]=='new'?' selected':''}>새 항목으로 추가</option>${S.items.map(i=>`<option value="${esc(i.id)}"${pick2[k]==i.id?' selected':''}>${esc(i.name)}</option>`).join('')}</select></label>`).join('')}</div>`:'')
    +[...same].map(([k,[a,b,n]])=>`<label class="chk"><input type="checkbox" data-m="${esc(k)}" ${pick2[k]?'checked':''}><span>${esc(n)}: 검사지 단위 ‘${esc(a)}’을 ${esc(b)}와 같은 것으로 보고 숫자 그대로 가져오기<br><small>검사지에서 단위를 확인한 뒤 고르세요. 고르지 않으면 빠집니다.</small></span></label>`).join('')
    +(bad.length?`<div class="warn">${bad.map(b=>`<p>${esc(b)}</p>`).join('')}</div>`:'')
-   +plan.map((p,n)=>{const h=n&&plan[n-1].date==p.date&&plan[n-1].place==p.place?'':`<h3>${kd(p.date)} <span class="sub">${esc(p.place)}</span></h3>`;return`${h}<div class="pv"><input type="checkbox" id="pc-${n}" ${p.on?'checked':''}><label for="pc-${n}">${esc(p.i.name)}${p.why?`<br><small>${esc(p.why)}</small>`:''}</label><input id="pt-${n}" aria-label="${esc(p.i.name)} 값" value="${esc(p.t)}" autocomplete="off"><em>${esc(p.i.unit)}</em></div>`}).join('')
-   +(rg.length?`<label class="chk"><input type="checkbox" id="pr"><span>검사지의 정상 범위로 바꾸기<br><small>${rg.map(r=>`${esc(r.i.name)} ${rng(r)}`).join(', ')}</small></span></label>`:'');
+   +plan.map((p,n)=>{const h=n&&plan[n-1].date==p.date&&plan[n-1].place==p.place?'':`<h3>${kd(p.date)} <span class="sub">${esc(p.place)}</span></h3>`;return`${h}<div class="pv"><input type="checkbox" id="pc-${n}" ${p.on?'checked':''}><label for="pc-${n}">${esc(p.i.name)}${p.why?`<br><small>${esc(p.why)}</small>`:''}</label><input id="pt-${n}" aria-label="${esc(p.i.name)} 값" value="${esc(p.t)}" autocomplete="off"><em>${esc(p.i.unit)}</em></div>`}).join('');
   $('pvHelp').hidden=!plan.length;$('impGo').textContent=plan.length?'저장':'다음';
 }
-/* 가장 최근 검사지의 범위가 지금 설정과 다른 것만 */
-const ranges=()=>{const o=new Map();for(const p of plan)if(!o.has(p.i.id)&&(p.lo!=null||p.hi!=null)&&!(p.lo!=null&&p.hi!=null&&p.lo>=p.hi))o.set(p.i.id,p);return[...o.values()].filter(p=>p.nw||p.lo!=p.i.lo||p.hi!=p.i.hi)};
+/* 항목마다 가장 최근 검사지의 범위. 더 새로운 검사지나 직접 고친 범위는 옛 검사지로 덮지 않는다 */
+const ranges=()=>{const o=new Map();for(const p of plan)if(!o.has(p.i.id)&&(p.lo!=null||p.hi!=null)&&!(p.lo!=null&&p.hi!=null&&p.lo>=p.hi))o.set(p.i.id,p);return[...o.values()].filter(p=>p.nw||(!p.i.ref||p.date>=p.i.ref)&&(p.lo!=p.i.lo||p.hi!=p.i.hi||isEx(p.i)))};
 const read=()=>{raw=flatten($('impText').value);analyze();if(!plan.length&&!$('pv').innerHTML)throw Error('검사 결과를 찾지 못했습니다.');if(plan.length)$('pvHelp').scrollIntoView({block:'start'})};
 const openImp=setup('impDlg',()=>{
   if(!plan.length){try{read()}catch(e){return e.message}return plan.length?'아직 저장 전입니다. 검사지와 비교한 뒤 저장해 주세요.':'가져올 수 있는 결과가 없습니다.'}
   const go=[];for(const[n,p]of plan.entries()){if(!$('pc-'+n).checked)continue;const v=pval($('pt-'+n).value);if(!v){$('pt-'+n).focus();return`‘${p.i.name}’ 값은 숫자로 적어 주세요.`}go.push({...p,t:v.t})}
-  if(!go.length)return'저장할 결과를 하나 이상 골라 주세요.';
-  const rg=$('pr')?.checked?ranges():[];
-  commit(`결과 ${go.length}개를 저장했습니다`,()=>{const ids={};
+  const rg=($('pr')?.checked?ranges():[]).filter(p=>!p.nw||go.some(g=>g.i.id==p.i.id));
+  if(!go.length&&!rg.length)return'저장할 결과를 하나 이상 골라 주세요.';
+  commit(go.length?`결과 ${go.length}개를 저장했습니다`:`정상 범위 ${rg.length}개를 바꿨습니다`,()=>{const ids={};
     for(const p of go){if(p.nw&&!ids[p.i.id]){const x=I(uid(),p.i.name,p.i.unit);S.items.push(x);ids[p.i.id]=x.id}
       const id=ids[p.i.id]||p.i.id;let r=target(p.date,p.place);if(!r)S.recs.push(r={id:uid(),date:p.date,place:p.place,note:p.note,vals:{}});r.place||=p.place;r.note||=p.note;r.vals[id]=p.t}
-    for(const p of rg){const i=S.items.find(i=>i.id==(ids[p.i.id]||p.i.id));if(i){i.lo=p.lo;i.hi=p.hi}}});
+    for(const p of rg){const i=S.items.find(i=>i.id==(ids[p.i.id]||p.i.id));if(i){i.lo=p.lo;i.hi=p.hi;i.ref=p.date}}});
   draft('');navigator.storage?.persist?.().catch(()=>{});
 });
 const reset=()=>{raw=[];plan=[];pick2={};$('pv').innerHTML='';$('pvHelp').hidden=true;$('impGo').textContent='다음'};
@@ -489,7 +498,7 @@ $('csv').onclick=()=>{const q=s=>{s=String(s??'');if(/^[=+\-@]/.test(s))s="'"+s;
 $('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=clean(JSON.parse(await f.text()));if(demo){demo=false;load()}commit(`백업에서 검사 ${o.recs.length}건을 불러와 기존 기록을 바꿨습니다`,()=>S=o)}catch{toast('이 파일은 불러올 수 없습니다. 이 페이지에서 저장한 백업 파일인지 확인해 주세요.')}};
 $('print').onclick=()=>{$('moreDlg').close();print()};addEventListener('beforeprint',draw);addEventListener('afterprint',draw);
 $('demo').onclick=()=>{demo=true;S=fresh();const ago=n=>{const d=new Date(ms(today())-n*DAY);return d.toISOString().slice(0,10)};
-  S.items.find(i=>i.id=='ldl').ghi=100;
+  S.items.find(i=>i.id=='ldl').ghi=100;for(const i of S.items)i.ref=today();
   S.recs=[[700,'108','5.9','162','48','31','18','건강검진'],[520,'104','5.8','141','50','28','22',''],[380,'99','5.7','112','52','30','27','약 복용 시작 후'],[200,'95','5.5','96','55','24','34',''],[25,'92','5.4','88','57','22','38','컨디션 좋음']].map(([d,glu,a1c,ldl,hdl,alt,vitd,note],i)=>({id:'s'+i,date:ago(d),place:'예시병원',note,vals:{glu,a1c,ldl,hdl,alt,vitd}}));
   S.events=[{id:'e0',date:ago(500),name:'약 시작'}];for(let n=1;n<40;n++)if(n%9)S.taken[ago(n)]='07:10';S.next={date:ago(-155),note:'금식 8시간'};sel='ldl';render()};
 $('demoEnd').onclick=()=>{demo=false;load();$('toast').hidden=true;render()};
