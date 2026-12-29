@@ -34,7 +34,6 @@ input,select,textarea{width:100%;min-height:44px;padding:8px 10px;border:1px sol
 header{background:var(--head);color:#fff}
 header .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center;padding-block:26px}
 .acts{display:flex;gap:8px;flex-wrap:wrap}header #addRec{background:none;color:#fff;border-color:#fff9}header .pri{background:#fff;color:#0b4f8a;border-color:#fff;font-weight:700}
-header .link{background:none;color:#fff;border:0;font-weight:400;text-align:left}
 .bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
 .note{background:var(--soft);padding-block:12px}
 .warn{color:var(--red);font-weight:600}
@@ -93,7 +92,7 @@ footer .bar{justify-content:flex-start;margin-block:12px}
 @media screen and (max-width:820px){
 body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
 body[data-tab=sum] [data-v]:not([data-v=sum]),body[data-tab=rec] [data-v]:not([data-v=rec]),body[data-tab=more] [data-v]:not([data-v=more]),.acts,#table,#recHelp{display:none!important}
-header .wrap{padding-block:14px}h1{font-size:22px}header .link{font-size:15px;min-height:36px}
+header .wrap{padding-block:14px}h1{font-size:22px}
 main section{padding-block:18px}main section+section{border:0}#sum{padding-top:14px}
 #look>:last-child{order:-1}#look{gap:14px}#chart{height:280px}
 #items{grid-template-columns:minmax(0,1fr)}
@@ -114,7 +113,7 @@ main section{padding-block:18px}main section+section{border:0}#sum{padding-top:1
 </head>
 <body>
 <header><div class="wrap">
-  <div><h1>피검사 기록</h1><button class="link" id="nextBtn"></button></div>
+  <h1>피검사 기록</h1>
   <div class="acts"><button class="pri" id="addImp">캡처 결과 가져오기</button><button id="addRec">직접 입력</button></div>
 </div></header>
 <div class="note" id="newBar" role="status" hidden><div class="wrap bar"><span>앱 새 버전이 준비됐습니다. 기록은 그대로 남습니다.</span><button id="newGo">새 버전 열기</button></div></div>
@@ -147,6 +146,7 @@ main section{padding-block:18px}main section+section{border:0}#sum{padding-top:1
   <section id="evSec" data-v="more"><div class="bar"><h2>기준선</h2><button id="addEv">기준선 추가</button></div>
     <p class="sub" id="evNone">전후를 비교할 날짜를 넣으면 모든 그래프에 세로선으로 표시됩니다.</p>
     <ul id="events"></ul></section>
+  <section id="nextSec" data-v="more"><div class="bar"><h2>다음 검사</h2><button id="nextBtn"></button></div><p class="sub" id="nextTxt"></p></section>
 </main>
 <footer data-v="more"><div class="wrap">
   <h2>백업과 설정</h2>
@@ -271,9 +271,9 @@ function render(){
   const has=S.recs.length>0,u=used();
   $('demoBar').hidden=!demo;$('empty').hidden=has;$('recSec').hidden=!has;$('look').hidden=!u.length;$('doseSec').hidden=!has&&!S.doses.length;$('evSec').hidden=!has&&!S.events.length;$('evBtn').hidden=$('evNone').hidden=!!S.events.length;
   $('events').innerHTML=events().reverse().map(e=>`<li><button class="link" data-e="${esc(e.id)}">${kd(e.date)}</button><b>${esc(e.name)}</b></li>`).join('');
-  const n=S.next;let t='다음 검사 일정 넣기';
-  if(n){const d=Math.round((ms(n.date)-ms(today()))/DAY);t=`다음 검사 ${kd(n.date)} (${d>0?`${d}일 남음`:d==0?'오늘':`${-d}일 지남`})${n.note?` · ${n.note}`:''}`}
-  $('nextBtn').textContent=t;
+  const n=S.next;let t='정해진 일정이 없습니다.';
+  if(n){const d=Math.round((ms(n.date)-ms(today()))/DAY);t=`${kd(n.date)} (${d>0?`${d}일 남음`:d==0?'오늘':`${-d}일 지남`})${n.note?` · ${n.note}`:''}`}
+  $('nextTxt').textContent=t;$('nextBtn').textContent=n?'일정 고치기':'일정 넣기';$('nextSec').hidden=!has&&!n;
   const last=S.backup;$('bk').textContent=`기록은 이 기기의 이 브라우저에만 있습니다. 브라우저 데이터를 지우면 함께 사라지니 백업 파일을 따로 두세요. ${last?`마지막 백업 ${kd(last)}`:'아직 백업한 적이 없습니다.'}`;
   if(!u.some(i=>i.id==sel)&&u.length)sel=u[0].id;
   $('items').innerHTML=u.map(i=>{const s=series(i.id),v=s.at(-1),q=s.at(-2),l=lim(i),j=judge(v,l);
