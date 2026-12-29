@@ -134,7 +134,7 @@ main section{padding-block:18px}main section+section{border:0}#sum{padding-top:1
       <h2 id="cTitle"></h2>
       <p class="sub" id="cSub"></p>
       <div class="plot"><svg id="chart" role="img" tabindex="0"></svg><div id="tip" hidden></div></div>
-      <div class="bar" style="justify-content:flex-start;gap:0 18px"><button class="link" id="goalBtn">목표 범위 넣기</button><button class="link" id="evBtn">수술일 등 기준선 넣기</button></div>
+      <div class="bar" style="justify-content:flex-start;gap:0 18px"><button class="link" id="goalBtn">목표 범위 넣기</button><button class="link" id="evBtn">기준선 넣기</button></div>
     </div>
   </section>
   <section id="recSec" data-v="rec"><div class="bar"><h2>검사 기록</h2><button id="print">진료용 인쇄</button></div>
@@ -144,8 +144,8 @@ main section{padding-block:18px}main section+section{border:0}#sum{padding-top:1
   <section id="doseSec" data-v="more"><div class="bar"><h2>약 용량 변경</h2><button id="addDose">용량 변경 추가</button></div>
     <p class="sub" id="doseNone">용량이 바뀐 날을 적어 두면 그래프 아래에 함께 표시됩니다.</p>
     <ul id="doses"></ul></section>
-  <section id="evSec" data-v="more"><div class="bar"><h2>기준일</h2><button id="addEv">기준일 추가</button></div>
-    <p class="sub" id="evNone">수술이나 약 시작처럼 전후를 비교할 날을 넣으면 모든 그래프에 세로선으로 표시됩니다.</p>
+  <section id="evSec" data-v="more"><div class="bar"><h2>기준선</h2><button id="addEv">기준선 추가</button></div>
+    <p class="sub" id="evNone">전후를 비교할 날짜를 넣으면 모든 그래프에 세로선으로 표시됩니다.</p>
     <ul id="events"></ul></section>
 </main>
 <footer data-v="more"><div class="wrap">
@@ -186,7 +186,7 @@ main section{padding-block:18px}main section+section{border:0}#sum{padding-top:1
 </form></dialog>
 <dialog id="evDlg" aria-labelledby="evH"><form novalidate>
   <h2 id="evH"></h2>
-  <div class="two"><label><span>날짜</span><input type="date" id="eDate"></label><label><span>이름</span><input id="eName" maxlength="20" placeholder="예: 수술" autocomplete="off"></label></div>
+  <div class="two"><label><span>날짜</span><input type="date" id="eDate"></label><label><span>이름</span><input id="eName" maxlength="20" placeholder="예: 약 시작" autocomplete="off"></label></div>
   <p class="warn" role="alert"></p>
   <div class="foot"><button type="button" class="del">삭제</button><button type="button" class="no">취소</button><button class="pri">저장</button></div>
 </form></dialog>
@@ -255,7 +255,7 @@ const recs=()=>[...S.recs].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
 const doses=()=>[...S.doses].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
 const series=id=>recs().filter(r=>r.vals[id]).map(r=>({r,x:ms(r.date),...val(r.vals[id])}));
 const events=()=>[...S.events].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
-/* 그 날짜 직전의 기준일에서 며칠 지났는지 */
+/* 그 날짜 직전의 기준선에서 며칠 지났는지 */
 const since=d=>{const e=events().filter(e=>e.date<=d).pop();if(!e)return'';const n=Math.round((ms(d)-ms(e.date))/DAY);return n?`${e.name} 후 ${n}일`:`${e.name} 당일`};
 const doseAt=d=>doses().filter(x=>x.date<=d).pop();
 const times=id=>S.recs.filter(r=>r.vals[id]).length;
@@ -305,7 +305,7 @@ function draw(){
   else{const g=(mx-mn||mx||1)*.15;lo=mn<g*4?0:mn-g;hi=mx+g;tk=nice(lo,hi)}
   const f=n=>log?Math.log10(n):n,Y=n=>B-(f(n)-lo)/(hi-lo)*(B-T);
   let x0=s[0].x,x1=s.at(-1).x;
-  /* 가까운 기준일은 그래프를 넓혀 포함하고, 너무 먼 것은 글로만 알린다 */
+  /* 가까운 기준선은 그래프를 넓혀 포함하고, 너무 먼 것은 글로만 알린다 */
   const reach=Math.max((x1-x0)/2,180*DAY),ev=events().map(e=>({...e,x:ms(e.date)})),far=ev.filter(e=>e.x<x0-reach||e.x>x1+reach),inn=ev.filter(e=>!far.includes(e));
   for(const e of inn){x0=Math.min(x0,e.x);x1=Math.max(x1,e.x)}
   const pad=Math.max((x1-x0)*.03,(x1-x0<60*DAY?30:0)*DAY);x0-=pad;x1+=pad;
@@ -365,8 +365,8 @@ const openDose=setup('doseDlg',()=>{const date=$('dDate').value,m=num($('dMcg').
   ()=>commit('용량 변경을 지웠습니다',()=>S.doses=S.doses.filter(d=>d.id!=edit)));
 const doseForm=id=>{const d=S.doses.find(x=>x.id==id);edit=d?.id||null;$('doseH').textContent=d?'용량 변경 고치기':'용량 변경 추가';$('dDate').value=d?.date||today();$('dMcg').value=d?.mcg??'';$('dNote').value=d?d.note:doses().at(-1)?.note||'';openDose(!!d)};
 const openEv=setup('evDlg',()=>{const date=$('eDate').value,name=$('eName').value.trim();if(!okDate(date))return'날짜를 골라 주세요.';if(!name)return'이름을 적어 주세요.';
-  const o={id:edit||uid(),date,name};commit('기준일을 저장했습니다',()=>put(S.events,o))},()=>commit('기준일을 지웠습니다',()=>S.events=S.events.filter(e=>e.id!=edit)));
-const evForm=id=>{const e=S.events.find(x=>x.id==id);edit=e?.id||null;$('evH').textContent=e?'기준일 고치기':'기준일 추가';$('eDate').value=e?.date||'';$('eName').value=e?e.name:S.events.length?'':'수술';openEv(!!e)};
+  const o={id:edit||uid(),date,name};commit('기준선을 저장했습니다',()=>put(S.events,o))},()=>commit('기준선을 지웠습니다',()=>S.events=S.events.filter(e=>e.id!=edit)));
+const evForm=id=>{const e=S.events.find(x=>x.id==id);edit=e?.id||null;$('evH').textContent=e?'기준선 고치기':'기준선 추가';$('eDate').value=e?.date||'';$('eName').value=e?e.name:'';openEv(!!e)};
 $('addEv').onclick=$('evBtn').onclick=()=>evForm();$('events').onclick=e=>{const b=e.target.closest('[data-e]');if(b)evForm(b.dataset.e)};
 const openNext=setup('nextDlg',()=>{const date=$('nDate').value;if(!okDate(date))return'날짜를 골라 주세요.';commit('일정을 저장했습니다',()=>S.next={date,note:$('nNote').value.trim()})},()=>commit('일정을 지웠습니다',()=>S.next=null));
 $('nextBtn').onclick=()=>{$('nDate').value=S.next?.date||'';$('nNote').value=S.next?.note||'';openNext(!!S.next)};
