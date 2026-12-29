@@ -263,7 +263,7 @@ function draw(){
   /* 확대한 기간. 전체 범위를 벗어나지 않게 맞춘다 */
   if(home){view=null;if(late.length<all.length){const a=ms(events().filter(e=>e.date<=all.at(-1).r.date).pop().date),m=x1-pad;view=[a-DAY/24,Math.min(x1,m+Math.max((m-a)*.04,10*DAY))]}}
   if(view){const w=Math.min(x1-x0,Math.max((home?1:20)*DAY,view[1]-view[0])),q=Math.max(x0,Math.min(x1-w,view[0]));view=w>(x1-x0)*.98?null:[q,q+w]}
-  if(view)[x0,x1]=view;const more=s[0].x<x0;geo={L,R,B,more,x0,x1};
+  if(view)[x0,x1]=view;geo={L,R,x0,x1};
   const vis=s.filter(p=>p.x>=x0&&p.x<=x1);
   const ys=[...(vis.length?vis:s).map(p=>p.n),...b],mn=Math.min(...ys),mx=Math.max(...ys);
   const log=mn>0&&mx/mn>=40;let lo,hi,tk;
@@ -276,8 +276,7 @@ function draw(){
   let h=(b.length?[]:tk).map(t=>`<path d="M${L} ${Y(t)}H${R}" stroke="var(--line)"/><text x="${L-8}" y="${Y(t)+4}" text-anchor="end">${t}</text>`).join('');
   if(l){const a=l.hi==null?T:Y(l.hi),z=l.lo==null?B:Y(l.lo);h=`<rect x="${L}" y="${a}" width="${R-L}" height="${Math.max(0,z-a)}" rx="10" fill="var(--band)"/>`+b.map((n,k)=>k&&Math.abs(Y(n)-Y(b[0]))<14?'':`<text x="${L-7}" y="${Y(n)+4}" text-anchor="end">${n}</text>`).join('')}
   const D0=new Date(x0),months=(x1-x0)/DAY/30.4,room=Math.max(2,Math.floor((R-L)/84)),st=[1,2,3,6,12,24,60,120].find(m=>months/m<=room)||120;
-  for(let k=D0.getUTCFullYear()*12;;k++){const t=Date.UTC(Math.floor(k/12),k%12);if(t>x1)break;if(t<x0||k%st)continue;const y=Math.floor(k/12),m=k%12+1,px=X(t);if(px<L+(more?66:18)||px>R-18)continue;h+=`<text x="${px}" y="${B+19}" text-anchor="middle">${st>=12?`${y}년`:`${String(y).slice(2)}년 ${m}월`}</text>`}
-  if(more)h+=`<text x="${L}" y="${B+19}" style="fill:var(--ink);font-weight:700">‹ 이전</text>`;
+  for(let k=D0.getUTCFullYear()*12;;k++){const t=Date.UTC(Math.floor(k/12),k%12);if(t>x1)break;if(t<x0||k%st)continue;const y=Math.floor(k/12),m=k%12+1,px=X(t);if(px<L+18||px>R-18)continue;h+=`<text x="${px}" y="${B+19}" text-anchor="middle">${st>=12?`${y}년`:`${String(y).slice(2)}년 ${m}월`}</text>`}
   h+=`<clipPath id="cp"><rect x="${L-4}" y="0" width="${R-L+14}" height="${H}"/></clipPath><g clip-path="url(#cp)">`;
   let edge=[-99,-99];for(const e of inn){const x=X(e.x);if(e.x<x0||e.x>x1)continue;const w=[...e.name].reduce((n,c)=>n+(c>'\u1100'?13:8),0),end=x+w+6>R,a=end?x-w-6:x+5,row=a>edge[0]+6?0:a>edge[1]+6?1:0;edge[row]=Math.max(edge[row],a+w);
     h+=`<path class="ev" d="M${x} ${T-18}V${B}" stroke="var(--blue)" stroke-width="2"/><text x="${end?x-5:x+5}" y="${T-8+row*16}" ${end?'text-anchor="end"':''} style="fill:var(--blue);font-weight:700">${esc(e.name)}</text>`}
@@ -309,8 +308,7 @@ $('chart').onpointermove=e=>{if(!geo)return;if(!fin.has(e.pointerId)){if(e.point
   else if(view){if(!moved&&Math.abs(x-was)<6)return;moved=true;const w=geo.x1-geo.x0,q=grab[0]-(x-geo.L)/P*w;go(q,w)}
   else{if(Math.abs(x-was)>=6)moved=true;near(e)}};
 const lift=e=>{if(!fin.delete(e.pointerId))return;if(fin.size){grab=[...fin.values()].map(at);return}
-  if(e.type=='pointerup'&&!moved){const x=cx(e),w=geo.x1-geo.x0;if(geo.more&&x<geo.L+56&&e.clientY-$('chart').getBoundingClientRect().top>geo.B){go(geo.x0-w*.6,w);return}
-    near(e);if(e.timeStamp-tapAt[0]<320&&Math.abs(x-tapAt[1])<28){home?zoom(at(x),2.5):goHome();tapAt=[0,0]}else tapAt=[e.timeStamp,x]}};
+  if(e.type=='pointerup'&&!moved){const x=cx(e);near(e);if(e.timeStamp-tapAt[0]<320&&Math.abs(x-tapAt[1])<28){home?zoom(at(x),2.5):goHome();tapAt=[0,0]}else tapAt=[e.timeStamp,x]}};
 $('chart').onpointerup=$('chart').onpointercancel=lift;
 $('chart').addEventListener('wheel',e=>{if(e.ctrlKey&&geo){e.preventDefault();zoom(at(cx(e)),Math.exp(-e.deltaY/200))}},{passive:false});
 $('chart').onpointerleave=e=>{if(e.pointerType=='mouse'&&(home||!view)&&!fin.size)hide()};$('chart').onblur=()=>{if(home||!view)hide()};
