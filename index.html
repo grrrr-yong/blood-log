@@ -91,7 +91,7 @@ footer .bar{justify-content:flex-start;margin-block:12px}
 .chk span,.chk small{color:inherit;margin:0}.map{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center}
 #impText,#prompt{font:14px/1.5 ui-monospace,Menlo,monospace;word-break:normal}#impText{font-size:16px}summary{cursor:pointer;padding-block:8px;color:var(--blue)}
 #impDlg ol{margin:0;padding-left:22px;display:grid;gap:4px}
-#items .sp{display:none}#sum{padding-top:20px;font-weight:600}#sum .link{font-weight:600;min-height:0;padding:0 2px}
+#items .sp,#items i{display:none}#items i{font-style:normal;font-size:12px}#items button{position:relative}#sum{padding-top:20px;font-weight:600}#sum .link{font-weight:600;min-height:0;padding:0 2px}
 #cards,#nav{display:none}
 @media screen and (max-width:820px){
 body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
@@ -100,8 +100,10 @@ header .wrap{padding-block:14px}h1{font-size:22px}header .link{font-size:15px;mi
 main section{padding-block:18px}main section+section{border:0}#sum{padding-top:14px}
 #look>:last-child{order:-1}#look{gap:14px}#chart{height:280px}
 #items{grid-template-columns:minmax(0,1fr)}
-#items button{grid-template-columns:minmax(0,1fr) 76px 84px;grid-template-areas:"nm sp vl" "dt sp st";gap:0 12px;padding:9px 10px;font-size:16px}
-#items .nm{grid-area:nm;font-weight:600}#items .vl{grid-area:vl;text-align:right;font-size:21px}#items .dt{grid-area:dt;order:0}#items .st{grid-area:st;text-align:right!important;font-size:14px;white-space:nowrap}#items .sp{grid-area:sp;display:block;width:76px;height:34px;align-self:center}
+#items button{grid-template-columns:minmax(0,1fr) 64px 76px;grid-template-areas:"nm sp vl";gap:0 10px;padding:4px 8px;min-height:42px;align-items:center;font-size:15px}
+#items .nm{grid-area:nm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#items .vl{grid-area:vl;text-align:right;font-size:17px;white-space:nowrap}#items .dt{display:none}#items i{display:inline}
+#items .st{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#items .sp{grid-area:sp;display:block;width:64px;height:28px}
+#goalBtn{min-height:36px;font-size:15px}
 #cards{display:grid;margin-top:10px}#cards details{border-bottom:1px solid var(--line)}
 #cards summary{color:var(--ink);padding:12px 0;min-height:44px}#cards summary b{font-size:18px}#cards summary div{padding-left:18px;font-size:15px}
 #cards dl{margin:0 0 10px;padding-left:18px}#cards dl div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line)}#cards dd{margin:0;text-align:right;font-weight:600;white-space:nowrap}#cards dd small{font-weight:400}
@@ -263,7 +265,7 @@ function render(){
   const last=S.backup;$('bk').textContent=`기록은 이 기기의 이 브라우저에만 있습니다. 브라우저 데이터를 지우면 함께 사라지니 백업 파일을 따로 두세요. ${last?`마지막 백업 ${kd(last)}`:'아직 백업한 적이 없습니다.'}`;
   if(!u.some(i=>i.id==sel)&&u.length)sel=u[0].id;
   $('items').innerHTML=u.map(i=>{const s=series(i.id),v=s.at(-1),q=s.at(-2),l=lim(i),j=judge(v,l);
-    return `<button aria-pressed="${i.id==sel}" data-i="${esc(i.id)}"><span class="nm">${esc(i.name)}</span><b class="vl">${esc(v.t)}</b><small class="dt">${q?`이전 ${esc(q.t)}`:kd(v.r.date)}</small><span class="st ${j?'off':'sub'}">${j==null?(l?'비교 불가':'범위 미설정'):j?arrow(j)+(j>0?'높음':'낮음'):l.w=='목표'?'목표 안':'범위 안'}</span>${spark(s,j)}</button>`}).join('');
+    return `<button aria-pressed="${i.id==sel}" data-i="${esc(i.id)}"><span class="nm">${esc(i.name)}</span><b class="vl ${j?'off':''}"><i aria-hidden="true">${arrow(j)}</i>${esc(v.t)}</b><small class="dt">${q?`이전 ${esc(q.t)}`:kd(v.r.date)}</small><span class="st ${j?'off':'sub'}">${j==null?(l?'비교 불가':'범위 미설정'):j?arrow(j)+(j>0?'높음':'낮음'):l.w=='목표'?'목표 안':'범위 안'}</span>${spark(s,j)}</button>`}).join('');
   const out=u.map(i=>{const v=series(i.id).at(-1);return{i,v,j:judge(v,lim(i))}}),off=out.filter(o=>o.j);
   $('sum').hidden=!u.length;
   $('sum').innerHTML=u.length?`최근 검사 ${kd(recs().at(-1).date)} · `+(off.length?`범위 밖 ${off.length}개: ${off.map(o=>`<button class="link" data-i="${esc(o.i.id)}">${esc(o.i.name.replace(/\s*\(.*\)/,''))} ${arrow(o.j)}${esc(o.v.t)}</button>`).join(', ')}`:out.some(o=>o.j===0)?'비교한 항목은 모두 범위 안':'비교할 범위가 없습니다'):'';
