@@ -38,7 +38,7 @@ header{background:var(--sky)}header .wrap{display:flex;align-items:center;gap:10
 #hero b{font-size:56px;line-height:1.15;letter-spacing:-.03em;font-variant-numeric:tabular-nums}#hero b+span{color:var(--sub);margin-left:6px}
 #hDate{text-align:right;font-weight:600;padding-bottom:9px}#hDate small{display:block;font-weight:400}
 #hTag{display:inline-block;border-radius:99px;padding:2px 12px;font-size:14px;font-weight:700;background:var(--bg);color:var(--blue)}#hTag.off{background:var(--red);color:light-dark(#fff,#2a0a12)}#hTag:empty{display:none}
-#chart{width:100%;height:220px;display:block;touch-action:pan-y;margin-top:6px}#chart:focus-visible{border-radius:16px}
+#chart{width:100%;height:200px;display:block;touch-action:pan-y;margin-top:6px}#chart:focus-visible{border-radius:16px}
 #chart text{font-size:13px;fill:var(--sub)}
 .card{background:var(--bg);border-radius:22px;padding:8px;margin-top:14px}
 #items{display:grid}
@@ -106,7 +106,6 @@ label>span,.lab{display:block;font-size:14px;color:var(--sub);margin-bottom:3px}
 <dialog id="moreDlg" aria-labelledby="moreH"><div id="more">
   <div class="bar"><h2 id="moreH">설정</h2><button class="ic" id="moreX" aria-label="닫기"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="set"><button id="setBtn">항목과 목표</button><button id="nextBtn">다음 검사<span id="nextTxt"></span></button></div>
-  <details class="set"><summary>약 용량<span id="doseNow"></span></summary><ul id="doses"></ul><button class="add" id="addDose">추가</button></details>
   <details class="set"><summary>기준선<span id="evNow"></span></summary><ul id="events"></ul><button class="add" id="addEv">추가</button></details>
   <hr>
   <div class="set"><button id="exp">백업 저장<span id="bk"></span></button><label class="file">백업 불러오기<input id="imp" type="file" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;min-height:1px;height:1px;padding:0"></label><button id="csv">엑셀로 저장</button><button id="print">인쇄</button></div>
@@ -131,13 +130,6 @@ label>span,.lab{display:block;font-size:14px;color:var(--sub);margin-bottom:3px}
   <div id="pv"></div>
   <p class="warn" role="alert"></p>
   <div class="foot"><button type="button" class="no">취소</button><button class="pri" id="impGo">내용 확인</button></div>
-</form></dialog>
-<dialog id="doseDlg" aria-labelledby="doseH"><form novalidate>
-  <h2 id="doseH"></h2>
-  <div class="two"><label><span>바뀐 날</span><input type="date" id="dDate"></label><label><span>하루 용량 (mcg)</span><input id="dMcg" inputmode="decimal" autocomplete="off"></label></div>
-  <label><span>약 이름, 복용법 (선택)</span><input id="dNote" placeholder="예: 약 이름, 아침 공복" autocomplete="off"></label>
-  <p class="warn" role="alert"></p>
-  <div class="foot"><button type="button" class="del">삭제</button><button type="button" class="no">취소</button><button class="pri">저장</button></div>
 </form></dialog>
 <dialog id="evDlg" aria-labelledby="evH"><form novalidate>
   <h2 id="evH"></h2>
@@ -208,12 +200,10 @@ const judge=(v,l)=>{if(!l)return null;const{op,n}=v,{lo,hi}=l;
   return lo!=null&&n<lo?-1:hi!=null&&n>hi?1:0};
 const arrow=j=>j==1?'▲ ':j==-1?'▼ ':'';
 const recs=()=>[...S.recs].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
-const doses=()=>[...S.doses].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
 const series=id=>recs().filter(r=>r.vals[id]).map(r=>({r,x:ms(r.date),...val(r.vals[id])}));
 const events=()=>[...S.events].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
 /* 그 날짜 직전의 기준선에서 며칠 지났는지 */
 const since=d=>{const e=events().filter(e=>e.date<=d).pop();if(!e)return'';const n=Math.round((ms(d)-ms(e.date))/DAY);return n?`${e.name} 후 ${n}일`:`${e.name} 당일`};
-const doseAt=d=>doses().filter(x=>x.date<=d).pop();
 const times=id=>S.recs.filter(r=>r.vals[id]).length;
 /* 자주 검사한 항목이 먼저 */
 const used=()=>S.items.filter(i=>!i.hide&&times(i.id)).sort((a,b)=>times(b.id)-times(a.id));
@@ -225,10 +215,10 @@ const choose=id=>{sel=id;try{localStorage.setItem(KEY+'-sel',id)}catch{}render()
 const short=n=>n.replace(/\s*\(.*\)/,'');
 const state=(j,l)=>j==null?(l?'비교 불가':''):j?(j>0?'▲ 높음':'▼ 낮음'):l.w=='목표'?'목표 안':'범위 안';
 function render(){
-  const has=S.recs.length>0,u=used(),dl=doses(),el=events();
+  const has=S.recs.length>0,u=used(),el=events();
   $('demoBar').hidden=!demo;$('empty').hidden=has;$('cards').hidden=!has;$('look').hidden=$('items').hidden=$('cTitle').hidden=!u.length;$('app').hidden=!!u.length;
   $('events').innerHTML=el.slice().reverse().map(e=>`<li><button class="link" data-e="${esc(e.id)}">${kd(e.date)}</button>${esc(e.name)}</li>`).join('');$('evNow').textContent=el.length?el.at(-1).name:'';
-  $('doses').innerHTML=dl.slice().reverse().map(d=>`<li><button class="link" data-d="${esc(d.id)}">${kd(d.date)}</button><b>${d.mcg} mcg</b><span>${esc(d.note)}</span></li>`).join('');$('doseNow').textContent=dl.length?`${dl.at(-1).mcg} mcg`:'';
+
   const n=S.next,left=n&&Math.round((ms(n.date)-ms(today()))/DAY);
   $('nextTxt').textContent=n?`${kd(n.date)} · ${left>0?`${left}일 남음`:left==0?'오늘':`${-left}일 지남`}`:'';
   $('bk').textContent=S.backup?kd(S.backup):'아직 없음';
@@ -237,10 +227,10 @@ function render(){
     return `<button aria-pressed="${i.id==sel}" data-i="${esc(i.id)}"><span class="nm">${esc(short(i.name))}</span>${spark(s,j)}<b class="vl ${j?'off':''}"><i aria-hidden="true">${arrow(j)}</i>${esc(v.t)}</b><span class="sr">${state(j,l)}</span></button>`}).join('');
   const opened=new Set([...$('cards').querySelectorAll('details[open]')].map(d=>d.dataset.k));
   const rr=recs().reverse(),mark=(hi,lo)=>events().reverse().filter(e=>(!hi||e.date<=hi)&&(!lo||e.date>lo)).map(e=>`<p class="evp">${esc(e.name)} ${kd(e.date)}</p>`).join('');
-  $('cards').innerHTML=mark('',rr[0]?.date)+rr.map((r,n)=>{const L=S.items.filter(i=>r.vals[i.id]).map(i=>{const v=val(r.vals[i.id]);return{i,v,j:judge(v,lim(i))}}),o=L.filter(x=>x.j),d=doseAt(r.date);
-    return`<details data-k="${esc(r.id)}" ${opened.has(r.id)?'open':''}><summary><b>${kd(r.date)}</b><span class="${o.length?'off':'sub'}">${o.map(x=>`${esc(short(x.i.name))} ${arrow(x.j)}`).join(' ')}</span></summary><dl>${L.map(x=>`<div><dt>${esc(x.i.name)}</dt><dd class="${x.j?'off':''}">${arrow(x.j)}${esc(x.v.t)} <small>${esc(x.i.unit)}</small></dd></div>`).join('')}${d?`<div><dt>약</dt><dd>${d.mcg} <small>mcg</small></dd></div>`:''}</dl>${r.place||r.note?`<p>${esc([r.place,r.note].filter(Boolean).join(' · '))}</p>`:''}<button data-r="${esc(r.id)}">고치기</button></details>${r.date==rr[n+1]?.date?'':mark(r.date,rr[n+1]?.date)}`}).join('');
-  const rs=recs().reverse(),dz=S.doses.length;
-  $('table').innerHTML=`<table><thead><tr><th>검사일</th>${u.map(i=>`<th>${esc(i.name)}<br>${esc(i.unit)}</th>`).join('')}${dz?'<th>약 용량<br>mcg</th>':''}<th class="memo">병원 · 메모</th></tr></thead><tbody>${rs.map(r=>`<tr><td><button class="link" data-r="${esc(r.id)}">${kd(r.date)}</button></td>${u.map(i=>{const v=val(r.vals[i.id]);if(!v)return'<td></td>';const j=judge(v,lim(i));return`<td class="${j?'off':''}"${j?` aria-label="${esc(v.t)} ${j>0?'높음':'낮음'}"`:''}>${arrow(j)}${esc(v.t)}</td>`}).join('')}${dz?`<td>${doseAt(r.date)?.mcg??''}</td>`:''}<td class="memo">${esc([r.place,r.note].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody></table>`;
+  $('cards').innerHTML=mark('',rr[0]?.date)+rr.map((r,n)=>{const L=S.items.filter(i=>r.vals[i.id]).map(i=>{const v=val(r.vals[i.id]);return{i,v,j:judge(v,lim(i))}}),o=L.filter(x=>x.j);
+    return`<details data-k="${esc(r.id)}" ${opened.has(r.id)?'open':''}><summary><b>${kd(r.date)}</b><span class="${o.length?'off':'sub'}">${o.map(x=>`${esc(short(x.i.name))} ${arrow(x.j)}`).join(' ')}</span></summary><dl>${L.map(x=>`<div><dt>${esc(x.i.name)}</dt><dd class="${x.j?'off':''}">${arrow(x.j)}${esc(x.v.t)} <small>${esc(x.i.unit)}</small></dd></div>`).join('')}</dl>${r.place||r.note?`<p>${esc([r.place,r.note].filter(Boolean).join(' · '))}</p>`:''}<button data-r="${esc(r.id)}">고치기</button></details>${r.date==rr[n+1]?.date?'':mark(r.date,rr[n+1]?.date)}`}).join('');
+  const rs=recs().reverse();
+  $('table').innerHTML=`<table><thead><tr><th>검사일</th>${u.map(i=>`<th>${esc(i.name)}<br>${esc(i.unit)}</th>`).join('')}<th class="memo">병원 · 메모</th></tr></thead><tbody>${rs.map(r=>`<tr><td><button class="link" data-r="${esc(r.id)}">${kd(r.date)}</button></td>${u.map(i=>{const v=val(r.vals[i.id]);if(!v)return'<td></td>';const j=judge(v,lim(i));return`<td class="${j?'off':''}"${j?` aria-label="${esc(v.t)} ${j>0?'높음':'낮음'}"`:''}>${arrow(j)}${esc(v.t)}</td>`}).join('')}<td class="memo">${esc([r.place,r.note].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody></table>`;
   draw();
 }
 const nice=(a,b,k=4)=>{const r=(b-a)/k,p=10**Math.floor(Math.log10(r)),s=[1,2,2.5,5,10].find(m=>m*p>=r)*p,o=[];for(let i=Math.ceil(a/s-1e-9);i*s<=b+s*1e-6;i++)o.push(+(i*s).toPrecision(8));return o};
@@ -250,7 +240,7 @@ function draw(){
   const all=series(sel);if(!all.length)return;
   const s=all,l=lim(it);
   $('cTitle').textContent=it.name;
-  const b=[l?.lo,l?.hi].filter(x=>x!=null),horm=S.doses.length,H=svg.clientHeight||220,L=b.length?36:44,R=W-10,T=events().length?34:14,B=horm?H-62:H-28;
+  const b=[l?.lo,l?.hi].filter(x=>x!=null),H=svg.clientHeight||220,L=b.length?36:44,R=W-10,T=events().length?34:14,B=H-28;
   const ys=[...s.map(p=>p.n),...b],mn=Math.min(...ys),mx=Math.max(...ys);
   const log=mn>0&&mx/mn>=40;let lo,hi,tk;
   if(log){lo=Math.floor(Math.log10(mn));hi=Math.ceil(Math.log10(mx));tk=[];for(let e=lo;e<=hi;e++)tk.push(+(10**e).toPrecision(3))}
@@ -262,14 +252,12 @@ function draw(){
   for(const e of inn){x0=Math.min(x0,e.x);x1=Math.max(x1,e.x)}
   const pad=Math.max((x1-x0)*.03,(x1-x0<60*DAY?30:0)*DAY);x0-=pad;x1+=pad;
   const X=x=>L+(x-x0)/(x1-x0)*(R-L);
-  $('cSub').textContent=[log?'로그 눈금':'',far.length?`그래프 밖: ${far.map(e=>`${e.name} ${kd(e.date)}`).join(', ')}`:''].filter(Boolean).join(' · ');
+  $('cSub').textContent=far.length?`그래프 밖: ${far.map(e=>`${e.name} ${kd(e.date)}`).join(', ')}`:'';
   /* 범위가 있으면 그 경계만, 없으면 눈금을 적는다 */
   let h=(b.length?[]:tk).map(t=>`<path d="M${L} ${Y(t)}H${R}" stroke="var(--line)"/><text x="${L-8}" y="${Y(t)+4}" text-anchor="end">${t}</text>`).join('');
   if(l){const a=l.hi==null?T:Y(l.hi),z=l.lo==null?B:Y(l.lo);h=`<rect x="${L}" y="${a}" width="${R-L}" height="${Math.max(0,z-a)}" rx="10" fill="var(--band)"/>`+b.map((n,k)=>k&&Math.abs(Y(n)-Y(b[0]))<14?'':`<text x="${L-7}" y="${Y(n)+4}" text-anchor="end">${n}</text>`).join('')}
   const D0=new Date(x0),months=(x1-x0)/DAY/30.4,room=Math.max(2,Math.floor((R-L)/62)),st=[1,2,3,6,12,24,60,120].find(m=>months/m<=room)||120;
   for(let k=D0.getUTCFullYear()*12;;k++){const t=Date.UTC(Math.floor(k/12),k%12);if(t>x1)break;if(t<x0||k%st)continue;const y=Math.floor(k/12),m=k%12+1,px=X(t);if(px<L+18||px>R-18)continue;h+=`<text x="${px}" y="${B+19}" text-anchor="middle">${st>=12?y:`${String(y).slice(2)}.${m}`}</text>`}
-  if(horm){const ds=doses(),yy=H-16;
-    ds.forEach((d,i)=>{const a=Math.max(ms(d.date),x0),z=Math.min(ds[i+1]?ms(ds[i+1].date):x1,x1);if(a>=z)return;const w=Math.max(1,X(z)-X(a)-2);h+=`<rect x="${X(a)}" y="${yy-10}" width="${w}" height="24" rx="12" fill="var(--band)"/>`;if(w>34)h+=`<text x="${X(a)+10}" y="${yy+6}" style="fill:var(--ink)">${d.mcg}${w>78?' mcg':''}</text>`})}
   let edge=[-99,-99];for(const e of inn){const x=X(e.x),w=[...e.name].reduce((n,c)=>n+(c>'\u1100'?13:8),0),end=x+w+6>R,a=end?x-w-6:x+5,row=a>edge[0]+6?0:a>edge[1]+6?1:0;edge[row]=Math.max(edge[row],a+w);
     h+=`<path class="ev" d="M${x} ${T-18}V${B}" stroke="var(--blue)" stroke-width="2"/><text x="${end?x-5:x+5}" y="${T-8+row*16}" ${end?'text-anchor="end"':''} style="fill:var(--blue);font-weight:700">${esc(e.name)}</text>`}
   pts=s.map(p=>({...p,px:X(p.x),py:Y(p.n)}));
@@ -277,14 +265,14 @@ function draw(){
   h+=pts.map(p=>{const j=judge(p,l),c=j?'var(--red)':'var(--mark)';return`<circle cx="${p.px}" cy="${p.py}" r="8" fill="var(--sky)"/><circle cx="${p.px}" cy="${p.py}" r="${p.op?4:5}" fill="${p.op?'var(--sky)':c}" stroke="${c}" stroke-width="${p.op?2:0}"/>`}).join('');
   const e=pts.at(-1);h+='<circle id="cross" r="10" fill="none" stroke="var(--ink)" stroke-width="2"/>';
   svg.innerHTML=h;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.dataset.t=T;svg.dataset.b=B;
-  svg.setAttribute('aria-label',`${it.name} 그래프, 결과 ${s.length}개, 최근 ${e.t} ${it.unit}. 좌우 화살표로 값을 볼 수 있습니다.`);
+  svg.setAttribute('aria-label',`${it.name} 그래프, 결과 ${s.length}개, 최근 ${e.t} ${it.unit}. ${log?'로그 눈금. ':''}좌우 화살표로 값을 볼 수 있습니다.`);
   show(pts.length-1);
 }
 /* 고른 점의 값이 위의 큰 숫자가 된다 */
-function show(i){if(!pts[i])return;hot=i;const p=pts[i],it=S.items.find(i=>i.id==sel),d=doseAt(p.r.date),l=lim(it),j=judge(p,l);
+function show(i){if(!pts[i])return;hot=i;const p=pts[i],it=S.items.find(i=>i.id==sel),l=lim(it),j=judge(p,l);
   $('cross').setAttribute('cx',p.px);$('cross').setAttribute('cy',p.py);
   $('hVal').textContent=p.t;$('hUnit').textContent=it.unit;$('hTag').textContent=state(j,l);$('hTag').className=j?'off':'';
-  $('hDate').innerHTML=`${kd(p.r.date)}<small>${[since(p.r.date),d?`${d.mcg} mcg`:''].filter(Boolean).map(esc).join('<br>')}</small>`}
+  $('hDate').innerHTML=`${kd(p.r.date)}<small>${esc(since(p.r.date))}</small>`}
 const hide=()=>show(pts.length-1);
 const near=e=>{if(!pts.length)return;const x=e.clientX-$('chart').getBoundingClientRect().left;let b=0;pts.forEach((p,i)=>{if(Math.abs(p.px-x)<Math.abs(pts[b].px-x))b=i});show(b)};
 $('chart').onpointermove=near;$('chart').onpointerdown=near;$('chart').onpointerleave=e=>{if(e.pointerType=='mouse')hide()};$('chart').onblur=hide;
@@ -315,10 +303,6 @@ const recForm=id=>{const r=S.recs.find(x=>x.id==id);edit=r?.id||null;$('recH').t
   $('places').innerHTML=[...new Set(S.recs.map(x=>x.place).filter(Boolean))].map(p=>`<option value="${esc(p)}">`).join('');
   $('rVals').innerHTML=S.items.filter(i=>!i.hide||r?.vals[i.id]).sort((a,b)=>times(b.id)-times(a.id)).map(i=>{const v=val(r?.vals[i.id]),k=esc(i.id);return`<div class="row"><label for="v-${k}">${esc(i.name)}<small>${esc(i.unit)}</small></label><select id="op-${k}" aria-label="${esc(i.name)} 값 종류">${[['','같음'],['<','미만'],['>','초과']].map(([a,b])=>`<option value="${esc(a)}"${v?.op==a?' selected':''}>${b}</option>`).join('')}</select><input id="v-${k}" data-i="${k}" data-n="${esc(i.name)}" inputmode="decimal" autocomplete="off" value="${esc(v?v.t.slice(v.op.length):'')}"></div>`}).join('');
   openRec(!!r)};
-const openDose=setup('doseDlg',()=>{const date=$('dDate').value,m=num($('dMcg').value);if(!okDate(date))return'날짜를 골라 주세요.';if(m==null)return'용량을 숫자로 적어 주세요.';
-  const o={id:edit||uid(),date,mcg:m,note:$('dNote').value.trim()};commit('용량 변경을 저장했습니다',()=>put(S.doses,o))},
-  ()=>commit('용량 변경을 지웠습니다',()=>S.doses=S.doses.filter(d=>d.id!=edit)));
-const doseForm=id=>{const d=S.doses.find(x=>x.id==id);edit=d?.id||null;$('doseH').textContent=d?'용량 변경 고치기':'용량 변경 추가';$('dDate').value=d?.date||today();$('dMcg').value=d?.mcg??'';$('dNote').value=d?d.note:doses().at(-1)?.note||'';openDose(!!d)};
 const openEv=setup('evDlg',()=>{const date=$('eDate').value,name=$('eName').value.trim();if(!okDate(date))return'날짜를 골라 주세요.';if(!name)return'이름을 적어 주세요.';
   const o={id:edit||uid(),date,name};commit('기준선을 저장했습니다',()=>put(S.events,o))},()=>commit('기준선을 지웠습니다',()=>S.events=S.events.filter(e=>e.id!=edit)));
 const evForm=id=>{const e=S.events.find(x=>x.id==id);edit=e?.id||null;$('evH').textContent=e?'기준선 고치기':'기준선 추가';$('eDate').value=e?.date||'';$('eName').value=e?e.name:'';openEv(!!e)};
@@ -338,11 +322,10 @@ const openSet=setup('setDlg',()=>{const out=[];
 const setForm=()=>{$('sItems').innerHTML=S.items.map(itemRow).join('');openSet()};
 $('sAdd').onclick=()=>{$('sItems').insertAdjacentHTML('beforeend',itemRow({...I(uid(),'','')}));$('sItems').lastElementChild.querySelector('input').focus()};
 $('setBtn').onclick=setForm;
-$('addFirst').onclick=()=>recForm();$('addDose').onclick=()=>doseForm();
+$('addFirst').onclick=()=>recForm();
 $('items').onclick=e=>{const b=e.target.closest('[data-i]');if(b){choose(b.dataset.i);$('items').querySelector('[aria-pressed=true]').focus({preventScroll:true})}};
 $('cards').onclick=e=>{const b=e.target.closest('[data-r]');if(b)recForm(b.dataset.r)};
 $('table').onclick=e=>{const b=e.target.closest('[data-r]');if(b)recForm(b.dataset.r)};
-$('doses').onclick=e=>{const b=e.target.closest('[data-d]');if(b)doseForm(b.dataset.d)};
 
 /* ---- LLM이 읽은 JSON·CSV 가져오기 ---- */
 const norm=s=>String(s??'').toLowerCase().replace(/[^a-z0-9가-힣]/g,'');
@@ -458,13 +441,13 @@ $('newGo').onclick=()=>location.reload();
 const down=async(name,text,type)=>{const f=new File([text],name,{type});if(ios&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return true}catch(e){if(e.name=='AbortError')return false}}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3);return true};
 $('exp').onclick=async()=>{if(await down(`피검사기록-백업-${today()}.json`,JSON.stringify({...S,backup:today()},null,1),'application/json')){S.backup=today();save();render()}};
 $('csv').onclick=()=>{const q=s=>{s=String(s??'');if(/^[=+\-@]/.test(s))s="'"+s;return`"${s.replaceAll('"','""')}"`},it=S.items.filter(i=>S.recs.some(r=>r.vals[i.id]));
-  down(`피검사기록-${today()}.csv`,'\ufeff'+[['검사일',...it.map(i=>`${i.name} (${i.unit})`),'약 용량 (mcg)','병원','메모'],...recs().map(r=>[r.date,...it.map(i=>r.vals[i.id]),doseAt(r.date)?.mcg,r.place,r.note])].map(r=>r.map(q).join(',')).join('\r\n'),'text/csv')};
+  down(`피검사기록-${today()}.csv`,'\ufeff'+[['검사일',...it.map(i=>`${i.name} (${i.unit})`),'병원','메모'],...recs().map(r=>[r.date,...it.map(i=>r.vals[i.id]),r.place,r.note])].map(r=>r.map(q).join(',')).join('\r\n'),'text/csv')};
 $('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=clean(JSON.parse(await f.text()));if(demo){demo=false;load()}commit(`백업에서 검사 ${o.recs.length}건을 불러와 기존 기록을 바꿨습니다`,()=>S=o)}catch{toast('이 파일은 불러올 수 없습니다. 이 페이지에서 저장한 백업 파일인지 확인해 주세요.')}};
 $('print').onclick=()=>{$('moreDlg').close();print()};addEventListener('beforeprint',draw);addEventListener('afterprint',draw);
 $('demo').onclick=()=>{demo=true;S=fresh();const ago=n=>{const d=new Date(ms(today())-n*DAY);return d.toISOString().slice(0,10)};
   S.items.find(i=>i.id=='ldl').ghi=100;
   S.recs=[[700,'108','5.9','162','48','31','18','건강검진'],[520,'104','5.8','141','50','28','22',''],[380,'99','5.7','112','52','30','27','약 복용 시작 후'],[200,'95','5.5','96','55','24','34',''],[25,'92','5.4','88','57','22','38','컨디션 좋음']].map(([d,glu,a1c,ldl,hdl,alt,vitd,note],i)=>({id:'s'+i,date:ago(d),place:'예시병원',note,vals:{glu,a1c,ldl,hdl,alt,vitd}}));
-  S.doses=[[500,25],[210,50]].map(([d,m],i)=>({id:'d'+i,date:ago(d),mcg:m,note:'비타민 D'}));S.events=[{id:'e0',date:ago(500),name:'약 시작'}];for(let n=1;n<40;n++)if(n%9)S.taken[ago(n)]='07:10';S.next={date:ago(-155),note:'금식 8시간'};sel='ldl';render()};
+  S.events=[{id:'e0',date:ago(500),name:'약 시작'}];for(let n=1;n<40;n++)if(n%9)S.taken[ago(n)]='07:10';S.next={date:ago(-155),note:'금식 8시간'};sel='ldl';render()};
 $('demoEnd').onclick=()=>{demo=false;load();$('toast').hidden=true;render()};
 addEventListener('storage',e=>{if(e.key==KEY&&!demo){load();render()}});
 try{sel=localStorage.getItem(KEY+'-sel')||''}catch{}
