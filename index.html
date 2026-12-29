@@ -38,6 +38,7 @@ header{background:var(--sky)}header .wrap{display:flex;align-items:center;gap:10
 #hero b{font-size:56px;line-height:1.15;letter-spacing:-.03em;font-variant-numeric:tabular-nums}#hero b+span{color:var(--sub);margin-left:6px}
 #hDate{text-align:right;font-weight:600;padding-bottom:9px}#hDate small{display:block;font-weight:400}
 #hTag{display:inline-block;border-radius:99px;padding:2px 12px;font-size:14px;font-weight:700;background:var(--soft);color:var(--sub)}#hTag.off{background:var(--red);color:light-dark(#fff,#2a0a12)}#hTag:empty{display:none}
+.plot{position:relative}#zoomOut{position:absolute;right:0;top:-4px;font-size:14px;min-height:36px;padding:4px 12px}
 #chart{width:100%;height:200px;display:block;touch-action:pan-y;margin-top:6px}#chart:focus-visible{border-radius:16px}
 #chart text{font-size:13px;fill:var(--sub)}
 .card{border-top:1px solid var(--line);padding:10px 0;margin-top:10px}
@@ -97,7 +98,7 @@ label>span,.lab{display:block;font-size:14px;color:var(--sub);margin-bottom:3px}
   </div>
   <section id="look"><div class="wrap">
     <div id="hero" aria-live="polite"><div><span id="hTag"></span><br><b id="hVal"></b><span id="hUnit"></span></div><div id="hDate"></div></div>
-    <svg id="chart" role="img" tabindex="0"></svg><p class="sub" id="cSub"></p>
+    <div class="plot"><svg id="chart" role="img" tabindex="0"></svg><button id="zoomOut" hidden>전체 보기</button></div><p class="sub" id="cSub"></p>
   </div></section>
   <div class="wrap"><div class="card" id="items" aria-label="항목별 최근 결과"></div>
   <div class="card" id="cards" aria-label="날짜별 기록"></div><div id="table"></div></div>
@@ -179,6 +180,7 @@ const clean=o=>{
   const taken={};for(const[d,t]of Object.entries(o.taken||{}))if(okDate(d))taken[d]=/^\d\d:\d\d$/.test(t)?t:'';
   return{v:1,items,recs,doses,events,taken,next:o.next&&okDate(o.next.date)?{date:o.next.date,note:str(o.next.note)}:null,backup:okDate(o.backup)?o.backup:null};
 };
+let view=null,geo=null;
 let S=fresh(),demo=false,sel='',pts=[],hot=-1,blocked=false,undo=null,tt;
 const fail=m=>{$('err').hidden=!m;$('err').firstElementChild.textContent=m||''};
 const load=()=>{let raw;
@@ -211,7 +213,7 @@ const used=()=>S.items.filter(i=>!i.hide&&times(i.id)).sort((a,b)=>times(b.id)-t
 const spark=(s,j)=>{const lg=Math.min(...s.map(p=>p.n))>0&&Math.max(...s.map(p=>p.n))/Math.min(...s.map(p=>p.n))>=40,f=s.map(p=>lg?Math.log(p.n):p.n),a=Math.min(...f),z=Math.max(...f),x0=s[0].x,x1=s.at(-1).x;
   const P=s.map((p,k)=>[x1>x0?5+(p.x-x0)/(x1-x0)*66:71,z>a?29-(f[k]-a)/(z-a)*24:17]),e=P.at(-1);
   return`<svg class="sp" viewBox="0 0 76 34" aria-hidden="true"><path d="M${P.map(p=>p.join(' ')).join('L')}" fill="none" stroke="var(--mark)" stroke-width="2" stroke-linejoin="round"/><circle cx="${e[0]}" cy="${e[1]}" r="4" fill="${j?'var(--red)':'var(--mark)'}"/></svg>`};
-const choose=id=>{sel=id;try{localStorage.setItem(KEY+'-sel',id)}catch{}render();scrollTo({top:0})};
+const choose=id=>{sel=id;view=null;hot=-1;try{localStorage.setItem(KEY+'-sel',id)}catch{}render();scrollTo({top:0})};
 const short=n=>n.replace(/\s*\(.*\)/,'');
 const DESC={glu:'공복 상태의 혈당',a1c:'최근 3개월 평균 혈당',chol:'전체 콜레스테롤',ldl:'나쁜 콜레스테롤',hdl:'좋은 콜레스테롤',trig:'혈액 속 지방',ast:'간 수치',alt:'간 수치',cr:'신장 수치',hb:'빈혈 수치',tsh:'갑상선자극호르몬',ft4:'갑상선호르몬',t3:'갑상선호르몬',tg:'티로글로불린',tgab:'티로글로불린 항체',pth:'부갑상선호르몬'};
 const state=(j,l)=>j==null?(l?'비교 불가':''):j?(j>0?'▲ 높음':'▼ 낮음'):l.w=='목표'?'목표 범위':'정상 범위';
@@ -236,22 +238,26 @@ function render(){
 }
 const nice=(a,b,k=4)=>{const r=(b-a)/k,p=10**Math.floor(Math.log10(r)),s=[1,2,2.5,5,10].find(m=>m*p>=r)*p,o=[];for(let i=Math.ceil(a/s-1e-9);i*s<=b+s*1e-6;i++)o.push(+(i*s).toPrecision(8));return o};
 function draw(){
-  const svg=$('chart'),W=svg.clientWidth,it=S.items.find(i=>i.id==sel);hot=-1;
+  const svg=$('chart'),W=svg.clientWidth,it=S.items.find(i=>i.id==sel);
   if(!W||!it)return;
   const all=series(sel);if(!all.length)return;
   const s=all,l=lim(it);
   $('cTitle').innerHTML=`${esc(short(it.name))}${DESC[sel]?`<small>${DESC[sel]}</small>`:''}`;
   const b=[l?.lo,l?.hi].filter(x=>x!=null),H=svg.clientHeight||220,L=b.length?36:44,R=W-10,T=events().length?34:14,B=H-28;
-  const ys=[...s.map(p=>p.n),...b],mn=Math.min(...ys),mx=Math.max(...ys);
-  const log=mn>0&&mx/mn>=40;let lo,hi,tk;
-  if(log){lo=Math.floor(Math.log10(mn));hi=Math.ceil(Math.log10(mx));tk=[];for(let e=lo;e<=hi;e++)tk.push(+(10**e).toPrecision(3))}
-  else{const g=(mx-mn||mx||1)*.15;lo=mn<g*4?0:mn-g;hi=mx+g;tk=nice(lo,hi)}
-  const f=n=>log?Math.log10(n):n,Y=n=>B-(f(n)-lo)/(hi-lo)*(B-T);
   let x0=s[0].x,x1=s.at(-1).x;
   /* 가까운 기준선은 그래프를 넓혀 포함하고, 너무 먼 것은 글로만 알린다 */
   const reach=Math.max((x1-x0)/2,180*DAY),ev=events().map(e=>({...e,x:ms(e.date)})),far=ev.filter(e=>e.x<x0-reach||e.x>x1+reach),inn=ev.filter(e=>!far.includes(e));
   for(const e of inn){x0=Math.min(x0,e.x);x1=Math.max(x1,e.x)}
   const pad=Math.max((x1-x0)*.03,(x1-x0<60*DAY?30:0)*DAY);x0-=pad;x1+=pad;
+  /* 확대한 기간. 전체 범위를 벗어나지 않게 맞춘다 */
+  const full=[x0,x1];if(view){const w=Math.min(x1-x0,Math.max(20*DAY,view[1]-view[0])),q=Math.max(x0,Math.min(x1-w,view[0]));view=w>(x1-x0)*.98?null:[q,q+w]}
+  if(view)[x0,x1]=view;$('zoomOut').hidden=!view;geo={L,R,full,x0,x1};
+  const vis=s.filter(p=>p.x>=x0&&p.x<=x1);
+  const ys=[...(vis.length?vis:s).map(p=>p.n),...b],mn=Math.min(...ys),mx=Math.max(...ys);
+  const log=mn>0&&mx/mn>=40;let lo,hi,tk;
+  if(log){lo=Math.floor(Math.log10(mn));hi=Math.ceil(Math.log10(mx));tk=[];for(let e=lo;e<=hi;e++)tk.push(+(10**e).toPrecision(3))}
+  else{const g=(mx-mn||mx||1)*.15;lo=mn<g*4?0:mn-g;hi=mx+g;tk=nice(lo,hi)}
+  const f=n=>log?Math.log10(n):n,Y=n=>B-(f(n)-lo)/(hi-lo)*(B-T);
   const X=x=>L+(x-x0)/(x1-x0)*(R-L);
   $('cSub').textContent=far.length?`그래프 밖: ${far.map(e=>`${e.name} ${kd(e.date)}`).join(', ')}`:'';
   /* 범위가 있으면 그 경계만, 없으면 눈금을 적는다 */
@@ -259,15 +265,16 @@ function draw(){
   if(l){const a=l.hi==null?T:Y(l.hi),z=l.lo==null?B:Y(l.lo);h=`<rect x="${L}" y="${a}" width="${R-L}" height="${Math.max(0,z-a)}" rx="10" fill="var(--band)"/>`+b.map((n,k)=>k&&Math.abs(Y(n)-Y(b[0]))<14?'':`<text x="${L-7}" y="${Y(n)+4}" text-anchor="end">${n}</text>`).join('')}
   const D0=new Date(x0),months=(x1-x0)/DAY/30.4,room=Math.max(2,Math.floor((R-L)/84)),st=[1,2,3,6,12,24,60,120].find(m=>months/m<=room)||120;
   for(let k=D0.getUTCFullYear()*12;;k++){const t=Date.UTC(Math.floor(k/12),k%12);if(t>x1)break;if(t<x0||k%st)continue;const y=Math.floor(k/12),m=k%12+1,px=X(t);if(px<L+18||px>R-18)continue;h+=`<text x="${px}" y="${B+19}" text-anchor="middle">${st>=12?`${y}년`:`${String(y).slice(2)}년 ${m}월`}</text>`}
-  let edge=[-99,-99];for(const e of inn){const x=X(e.x),w=[...e.name].reduce((n,c)=>n+(c>'\u1100'?13:8),0),end=x+w+6>R,a=end?x-w-6:x+5,row=a>edge[0]+6?0:a>edge[1]+6?1:0;edge[row]=Math.max(edge[row],a+w);
+  h+=`<clipPath id="cp"><rect x="${L-4}" y="0" width="${R-L+14}" height="${H}"/></clipPath><g clip-path="url(#cp)">`;
+  let edge=[-99,-99];for(const e of inn){const x=X(e.x);if(e.x<x0||e.x>x1)continue;const w=[...e.name].reduce((n,c)=>n+(c>'\u1100'?13:8),0),end=x+w+6>R,a=end?x-w-6:x+5,row=a>edge[0]+6?0:a>edge[1]+6?1:0;edge[row]=Math.max(edge[row],a+w);
     h+=`<path class="ev" d="M${x} ${T-18}V${B}" stroke="var(--blue)" stroke-width="2"/><text x="${end?x-5:x+5}" y="${T-8+row*16}" ${end?'text-anchor="end"':''} style="fill:var(--blue);font-weight:700">${esc(e.name)}</text>`}
   pts=s.map(p=>({...p,px:X(p.x),py:Y(p.n)}));
   h+=`<path d="M${pts.map(p=>p.px+' '+p.py).join('L')}" fill="none" stroke="var(--mark)" stroke-width="2.5" stroke-linejoin="round"/>`;
   h+=pts.map(p=>{const j=judge(p,l),c=j?'var(--red)':'var(--mark)';return`<circle cx="${p.px}" cy="${p.py}" r="8" fill="var(--sky)"/><circle cx="${p.px}" cy="${p.py}" r="${p.op?4:5}" fill="${p.op?'var(--sky)':c}" stroke="${c}" stroke-width="${p.op?2:0}"/>`}).join('');
-  const e=pts.at(-1);h+='<circle id="cross" r="10" fill="none" stroke="var(--ink)" stroke-width="2"/>';
+  const e=pts.at(-1);h+='<circle id="cross" r="10" fill="none" stroke="var(--ink)" stroke-width="2"/></g>';
   svg.innerHTML=h;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.dataset.t=T;svg.dataset.b=B;
   svg.setAttribute('aria-label',`${it.name} 그래프, 결과 ${s.length}개, 최근 ${e.t} ${it.unit}. ${log?'로그 눈금. ':''}좌우 화살표로 값을 볼 수 있습니다.`);
-  show(pts.length-1);
+  show(pts[hot]?hot:pts.length-1);
 }
 /* 고른 점의 값이 위의 큰 숫자가 된다 */
 function show(i){if(!pts[i])return;hot=i;const p=pts[i],it=S.items.find(i=>i.id==sel),l=lim(it),j=judge(p,l);
@@ -275,9 +282,24 @@ function show(i){if(!pts[i])return;hot=i;const p=pts[i],it=S.items.find(i=>i.id=
   $('hVal').textContent=p.t;$('hUnit').textContent=it.unit;$('hTag').textContent=state(j,l);$('hTag').className=j?'off':'';
   $('hDate').innerHTML=`${kl(p.r.date)}<small>${esc(since(p.r.date))}</small>`}
 const hide=()=>show(pts.length-1);
-const near=e=>{if(!pts.length)return;const x=e.clientX-$('chart').getBoundingClientRect().left;let b=0;pts.forEach((p,i)=>{if(Math.abs(p.px-x)<Math.abs(pts[b].px-x))b=i});show(b)};
-$('chart').onpointermove=near;$('chart').onpointerdown=near;$('chart').onpointerleave=e=>{if(e.pointerType=='mouse')hide()};$('chart').onblur=hide;
-$('chart').onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d&&pts.length){e.preventDefault();show(hot<0?pts.length-1:Math.max(0,Math.min(pts.length-1,hot+d)))}};
+const cx=e=>e.clientX-$('chart').getBoundingClientRect().left,at=x=>geo.x0+(x-geo.L)/(geo.R-geo.L)*(geo.x1-geo.x0);
+const near=e=>{const x=cx(e);let b=-1;pts.forEach((p,i)=>{if(p.x>=geo.x0&&p.x<=geo.x1&&(b<0||Math.abs(p.px-x)<Math.abs(pts[b].px-x)))b=i});show(b)};
+const zoom=(t,k)=>{const w=(geo.x1-geo.x0)/k,q=(t-geo.x0)/(geo.x1-geo.x0);view=[t-w*q,t-w*q+w];draw()},whole=()=>{view=null;draw()};
+/* 한 손가락: 점 고르기, 확대했을 때는 옆으로 밀기. 두 손가락: 벌려서 확대. 두 번 톡: 확대하거나 되돌리기 */
+const fin=new Map();let grab=null,moved=false,tapAt=[0,0];
+$('chart').onpointerdown=e=>{if(!geo)return;fin.set(e.pointerId,cx(e));moved=fin.size>1;try{$('chart').setPointerCapture(e.pointerId)}catch{}
+  grab=[...fin.values()].map(at)};
+$('chart').onpointermove=e=>{if(!geo)return;if(!fin.has(e.pointerId)){if(e.pointerType=='mouse')near(e);return}
+  const was=fin.get(e.pointerId),x=cx(e),P=geo.R-geo.L;
+  if(fin.size>1){fin.set(e.pointerId,x);const[a,b]=[...fin.values()],[ta,tb]=grab;if(Math.abs(a-b)<12||(tb-ta)/(b-a)<=0)return;const w=(tb-ta)/(b-a)*P,q=ta-(a-geo.L)/P*w;view=[q,q+w];draw()}
+  else if(view){if(!moved&&Math.abs(x-was)<6)return;moved=true;const w=geo.x1-geo.x0,q=grab[0]-(x-geo.L)/P*w;view=[q,q+w];draw()}
+  else{if(Math.abs(x-was)>=6)moved=true;near(e)}};
+const lift=e=>{if(!fin.delete(e.pointerId))return;if(fin.size){grab=[...fin.values()].map(at);return}
+  if(e.type=='pointerup'&&!moved){near(e);const x=cx(e);if(e.timeStamp-tapAt[0]<320&&Math.abs(x-tapAt[1])<28){view?whole():zoom(at(x),2.5);tapAt=[0,0]}else tapAt=[e.timeStamp,x]}};
+$('chart').onpointerup=$('chart').onpointercancel=lift;$('zoomOut').onclick=whole;
+$('chart').addEventListener('wheel',e=>{if(e.ctrlKey&&geo){e.preventDefault();zoom(at(cx(e)),Math.exp(-e.deltaY/200))}},{passive:false});
+$('chart').onpointerleave=e=>{if(e.pointerType=='mouse'&&!view&&!fin.size)hide()};$('chart').onblur=()=>{if(!view)hide()};
+$('chart').onkeydown=e=>{if(e.key=='+'||e.key=='=')return zoom(pts[hot].x,2);if(e.key=='-')return zoom(pts[hot].x,.5);if(e.key=='0')return whole();const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d&&pts.length){e.preventDefault();show(hot<0?pts.length-1:Math.max(0,Math.min(pts.length-1,hot+d)))}};
 const ro=new ResizeObserver(draw);ro.observe($('chart').parentElement);
 $('gear').onclick=()=>$('moreDlg').showModal();$('moreX').onclick=()=>$('moreDlg').close();$('moreDlg').onclick=e=>{if(e.target==$('moreDlg'))$('moreDlg').close()};
 
