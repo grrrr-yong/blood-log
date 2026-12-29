@@ -216,6 +216,8 @@ const keeper=()=>{const m=Math.min(2,Math.max(0,...S.items.filter(i=>!i.hide).ma
 const order=L=>{const k=keeper();return L.sort((a,b)=>k(b)-k(a)||times(b.id)-times(a.id))};
 const used=()=>order(S.items.filter(i=>!i.hide&&times(i.id)));
 
+/* 작은 그래프는 마지막 결과 직전의 기준선부터만 그린다 */
+const recent=s=>{const e=events().filter(e=>e.date<=s.at(-1).r.date).pop();return e?s.filter(p=>p.r.date>=e.date):s};
 const spark=(s,j)=>{const lg=Math.min(...s.map(p=>p.n))>0&&Math.max(...s.map(p=>p.n))/Math.min(...s.map(p=>p.n))>=40,f=s.map(p=>lg?Math.log(p.n):p.n),a=Math.min(...f),z=Math.max(...f),x0=s[0].x,x1=s.at(-1).x;
   const P=s.map((p,k)=>[x1>x0?5+(p.x-x0)/(x1-x0)*66:71,z>a?29-(f[k]-a)/(z-a)*24:17]),e=P.at(-1);
   return`<svg class="sp" viewBox="0 0 76 34" aria-hidden="true"><path d="M${P.map(p=>p.join(' ')).join('L')}" fill="none" stroke="var(--mark)" stroke-width="2" stroke-linejoin="round"/><circle cx="${e[0]}" cy="${e[1]}" r="4" fill="${j?'var(--red)':'var(--mark)'}"/></svg>`};
@@ -233,7 +235,7 @@ function render(){
   $('bk').textContent=S.backup?kd(S.backup):'아직 없음';
   if(!u.some(i=>i.id==sel)&&u.length)sel=u[0].id;
   const kp=keeper(),line=i=>{const s=series(i.id),v=s.at(-1),l=lim(i),j=judge(v,l);
-    return `<button aria-pressed="${i.id==sel}" data-i="${esc(i.id)}"><span class="nm">${esc(short(i.name))}</span>${spark(s,j)}<b class="vl ${j?'off':''}"><i aria-hidden="true">${arrow(j)}</i>${esc(v.t)}</b><span class="sr">${state(j,l)}</span></button>`},others=u.filter(i=>!kp(i)),bad=others.filter(i=>judge(series(i.id).at(-1),lim(i))).length;
+    return `<button aria-pressed="${i.id==sel}" data-i="${esc(i.id)}"><span class="nm">${esc(short(i.name))}</span>${spark(recent(s),j)}<b class="vl ${j?'off':''}"><i aria-hidden="true">${arrow(j)}</i>${esc(v.t)}</b><span class="sr">${state(j,l)}</span></button>`},others=u.filter(i=>!kp(i)),bad=others.filter(i=>judge(series(i.id).at(-1),lim(i))).length;
   $('keep').innerHTML=u.filter(kp).map(line).join('');$('others').innerHTML=others.map(line).join('');$('rest').hidden=!others.length;if(others.length==u.length)$('rest').open=true;
   $('restN').textContent=`그 외 ${others.length}개`;$('restOff').textContent=bad?`범위 밖 ${bad}`:'';
   const cur=u.find(i=>i.id==sel),on=!!cur&&kp(cur);$('star').hidden=!cur;$('star').setAttribute('aria-pressed',on);$('star').setAttribute('aria-label','계속 보기');
