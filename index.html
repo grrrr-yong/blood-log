@@ -36,7 +36,7 @@ header{background:var(--sky)}header .wrap{display:flex;align-items:center;gap:10
 #look{padding-bottom:4px}
 #hero{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding-top:14px}
 #hero b{font-size:56px;line-height:1.15;letter-spacing:-.03em;font-variant-numeric:tabular-nums}#hero b+span{color:var(--sub);margin-left:6px}
-#hDate{text-align:right;font-weight:600;padding-bottom:9px}#hDate small{display:block;font-weight:400}
+#hDate{display:block;text-align:right;font-weight:600;background:none;padding:8px 0 9px;border-radius:8px}#hDate i{font-style:normal;color:var(--sub);margin-left:5px}#hDate small{display:block;font-weight:400}
 #hTag{display:inline-block;border-radius:99px;padding:2px 12px;font-size:14px;font-weight:700;background:var(--soft);color:var(--sub)}#hTag.off{background:var(--red);color:light-dark(#fff,#2a0a12)}#hTag:empty{display:none}
 .plot{position:relative}#chart{width:100%;height:200px;display:block;touch-action:pan-y;margin-top:6px}#chart:focus-visible{border-radius:16px}#chart.touch{outline:0}
 #chart text{font-size:13px;fill:var(--sub)}
@@ -70,14 +70,14 @@ label>span,.lab{display:block;font-size:14px;color:var(--sub);margin-bottom:3px}
 .chk span,.chk small{color:inherit;margin:0}.map{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center}
 #impText,#prompt{font:14px/1.5 ui-monospace,Menlo,monospace;word-break:normal}#impText{font-size:16px}
 #impDlg summary{color:var(--sub);font-size:14px;padding:6px 0}
-#more{padding:14px 12px 20px}#more>.bar{padding:4px 8px 8px}
+#more,.sheet{padding:14px 12px 20px}#more>.bar,.sheet>.bar{padding:4px 8px 8px}
 .set>summary,.set>button,.set>.file{display:flex;justify-content:space-between;gap:14px;width:100%;min-height:52px;align-items:center;padding:6px 10px;background:none;text-align:left;border-radius:14px}.set span{color:var(--sub);font-size:15px;text-align:right}
 .set ul{list-style:none;margin:0;padding:0 10px}.set li{display:flex;gap:4px 16px;align-items:center;flex-wrap:wrap;font-variant-numeric:tabular-nums}.set li span{text-align:left}.set .add{margin:2px 10px 10px}
 #more hr{border:0;border-top:1px solid var(--line);margin:8px 10px}
 #toast{position:fixed;inset:auto 16px calc(20px + env(safe-area-inset-bottom,0px));margin:auto;width:fit-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--page);border-radius:16px;padding:8px 18px;display:flex;gap:16px;align-items:center;z-index:9}
 #toast button{background:none;color:inherit;text-decoration:underline;font-weight:700;padding:4px}
 #table{display:none}
-@media print{:root{color-scheme:light;--band:#e8eef6;--sky:#fff}body{background:#fff;font-size:12px;padding:0}.wrap{max-width:none;padding:0}header,#look{background:none}button,.note,.card,dialog,#toast{display:none!important}header h1{display:block!important}#hero b{font-size:28px}
+@media print{:root{color-scheme:light;--band:#e8eef6;--sky:#fff}body{background:#fff;font-size:12px;padding:0}.wrap{max-width:none;padding:0}header,#look{background:none}button:not(#hDate,td button),.note,.card,dialog,#toast,#hDate i{display:none!important}header h1{display:block!important}#hero b{font-size:28px}
 #table{display:block;margin-top:14px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:4px 6px;border-bottom:1px solid #ccc;text-align:right}th{font-weight:500}td:not(.memo){white-space:nowrap}th:first-child,td:first-child,.memo{text-align:left}td button{display:inline!important;padding:0;min-height:0;color:inherit}}
 </style>
 </head>
@@ -99,16 +99,19 @@ label>span,.lab{display:block;font-size:14px;color:var(--sub);margin-bottom:3px}
     <button class="pri" id="addImp2">캡처로 넣기</button><button id="addFirst">직접 입력</button><button class="link" id="demo">예시 보기</button>
   </div>
   <section id="look"><div class="wrap">
-    <div id="hero" aria-live="polite"><div><span id="hTag"></span><br><b id="hVal"></b><span id="hUnit"></span></div><div id="hDate"></div></div>
+    <div id="hero" aria-live="polite"><div><span id="hTag"></span><br><b id="hVal"></b><span id="hUnit"></span></div><button id="hDate"></button></div>
     <div class="plot"><svg id="chart" role="img" tabindex="0"></svg></div><p class="sub" id="cSub"></p>
   </div></section>
-  <div class="wrap"><div class="card" id="items" aria-label="항목별 최근 결과"><div id="keep"></div><details id="rest"><summary><span id="restN"></span><b class="off" id="restOff"></b></summary><div id="others"></div></details></div>
-  <div class="card" id="cards" aria-label="날짜별 기록"></div><div id="table"></div></div>
+  <div class="wrap"><div class="card" id="items" aria-label="항목별 최근 결과"><div id="keep"></div><details id="rest"><summary><span id="restN"></span><b class="off" id="restOff"></b></summary><div id="others"></div></details></div><div id="table"></div></div>
 </main>
 
+<dialog id="logDlg" aria-labelledby="logH"><div class="sheet">
+  <div class="bar"><h2 id="logH">날짜별 기록</h2><button class="ic" id="logX" aria-label="닫기"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div id="cards"></div>
+</div></dialog>
 <dialog id="moreDlg" aria-labelledby="moreH"><div id="more">
   <div class="bar"><h2 id="moreH">설정</h2><button class="ic" id="moreX" aria-label="닫기"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <div class="set"><button id="setBtn">정상 범위와 목표</button><button id="nextBtn">다음 검사일<span id="nextTxt"></span></button></div>
+  <div class="set"><button id="logBtn">날짜별 기록<span id="logN"></span></button><button id="setBtn">정상 범위와 목표</button><button id="nextBtn">다음 검사일<span id="nextTxt"></span></button></div>
   <details class="set"><summary>기준선<span id="evNow"></span></summary><ul id="events"></ul><button class="add" id="addEv">추가</button></details>
   <hr>
   <div class="set"><button id="exp">백업 저장<span id="bk"></span></button><label class="file">백업 불러오기<input id="imp" type="file" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;min-height:1px;height:1px;padding:0"></label><button id="csv">엑셀로 저장</button><button id="print">인쇄</button></div>
@@ -192,7 +195,8 @@ const load=()=>{let raw;
   try{S=clean(JSON.parse(raw))}catch{try{localStorage.setItem(KEY+'-broken-'+Date.now(),raw);S=fresh();fail('저장된 기록을 읽지 못했습니다. 원본은 브라우저에 따로 보관했습니다. 백업 파일이 있으면 불러와 주세요.')}catch{blocked=true;fail('저장된 기록을 읽지 못했습니다. 원본을 지키기 위해 새 내용은 저장하지 않습니다.')}}
 };
 const save=()=>{if(demo||blocked)return;try{localStorage.setItem(KEY,JSON.stringify(S));fail('')}catch{fail('저장하지 못했습니다. 저장 공간이 찼을 수 있습니다. 지금 백업 파일을 저장해 주세요.')}};
-const commit=(msg,fn)=>{undo=JSON.stringify(S);fn();save();render();toast(msg,true)};
+/* 저장하면 첫 화면으로 돌아가 되돌리기를 바로 누를 수 있게 한다 */
+const commit=(msg,fn)=>{$('moreDlg').close();$('logDlg').close();undo=JSON.stringify(S);fn();save();render();toast(msg,true)};
 const toast=(msg,u)=>{const t=$('toast');t.firstElementChild.textContent=msg;t.lastElementChild.hidden=!u;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,8000)};
 $('toast').lastElementChild.onclick=()=>{S=JSON.parse(undo);save();render();toast('되돌렸습니다')};
 
@@ -227,7 +231,7 @@ const DESC={glu:'공복 상태의 혈당',a1c:'최근 3개월 평균 혈당',cho
 const state=(j,l)=>j==null?(l?'비교 불가':''):j?(j>0?'▲ 높음':'▼ 낮음'):l.w=='목표'?'목표 범위':'정상 범위';
 function render(){
   const has=S.recs.length>0,u=used(),el=events();
-  $('demoBar').hidden=!demo;$('empty').hidden=has;$('cards').hidden=!has;$('look').hidden=$('items').hidden=$('cTitle').hidden=!u.length;$('app').hidden=!!u.length;
+  $('demoBar').hidden=!demo;$('empty').hidden=has;$('logBtn').hidden=!has;$('logN').textContent=`${S.recs.length}번`;$('look').hidden=$('items').hidden=$('cTitle').hidden=!u.length;$('app').hidden=!!u.length;
   $('events').innerHTML=el.slice().reverse().map(e=>`<li><button class="link" data-e="${esc(e.id)}">${kd(e.date)}</button>${esc(e.name)}</li>`).join('');$('evNow').textContent=el.length?el.at(-1).name:'';
 
   const n=S.next,left=n&&Math.round((ms(n.date)-ms(today()))/DAY);
@@ -242,7 +246,7 @@ function render(){
   const opened=new Set([...$('cards').querySelectorAll('details[open]')].map(d=>d.dataset.k));
   const rr=recs().reverse(),mark=(hi,lo)=>events().reverse().filter(e=>(!hi||e.date<=hi)&&(!lo||e.date>lo)).map(e=>`<p class="evp">${esc(e.name)} ${kd(e.date)}</p>`).join('');
   $('cards').innerHTML=mark('',rr[0]?.date)+rr.map((r,n)=>{const L=S.items.filter(i=>r.vals[i.id]).map(i=>{const v=val(r.vals[i.id]);return{i,v,j:judge(v,lim(i))}}),o=L.filter(x=>x.j);
-    return`<details data-k="${esc(r.id)}" ${opened.has(r.id)?'open':''}><summary><b>${kl(r.date)}</b><span class="${o.length?'off':'sub'}">${o.map(x=>`${esc(short(x.i.name))} ${arrow(x.j)}`).join(' ')}</span></summary><dl>${L.map(x=>`<div><dt>${esc(x.i.name)}</dt><dd class="${x.j?'off':''}">${arrow(x.j)}${esc(x.v.t)} <small>${esc(x.i.unit)}</small></dd></div>`).join('')}</dl>${r.place||r.note?`<p>${esc([r.place,r.note].filter(Boolean).join(' · '))}</p>`:''}<button data-r="${esc(r.id)}">고치기</button></details>${r.date==rr[n+1]?.date?'':mark(r.date,rr[n+1]?.date)}`}).join('');
+    return`<details data-k="${esc(r.id)}" ${opened.has(r.id)?'open':''}><summary><b>${kl(r.date)}</b><span class="${o.length?'off':'sub'}">${o.map(x=>`<span style="white-space:nowrap">${esc(short(x.i.name))} ${arrow(x.j)}</span>`).join(' ')}</span></summary><dl>${L.map(x=>`<div><dt>${esc(x.i.name)}</dt><dd class="${x.j?'off':''}">${arrow(x.j)}${esc(x.v.t)} <small>${esc(x.i.unit)}</small></dd></div>`).join('')}</dl>${r.place||r.note?`<p>${esc([r.place,r.note].filter(Boolean).join(' · '))}</p>`:''}<button data-r="${esc(r.id)}">고치기</button></details>${r.date==rr[n+1]?.date?'':mark(r.date,rr[n+1]?.date)}`}).join('');
   const rs=recs().reverse();
   $('table').innerHTML=`<table><thead><tr><th>검사일</th>${u.map(i=>`<th>${esc(i.name)}<br>${esc(i.unit)}</th>`).join('')}<th class="memo">병원 · 메모</th></tr></thead><tbody>${rs.map(r=>`<tr><td><button class="link" data-r="${esc(r.id)}">${kd(r.date)}</button></td>${u.map(i=>{const v=val(r.vals[i.id]);if(!v)return'<td></td>';const j=judge(v,lim(i));return`<td class="${j?'off':''}"${j?` aria-label="${esc(v.t)} ${j>0?'높음':'낮음'}"`:''}>${arrow(j)}${esc(v.t)}</td>`}).join('')}<td class="memo">${esc([r.place,r.note].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody></table>`;
   draw();
@@ -292,7 +296,7 @@ function draw(){
 function show(i){if(!pts[i])return;hot=i;const p=pts[i],it=S.items.find(i=>i.id==sel),l=lim(it),j=judge(p,l);
   $('cross').setAttribute('cx',p.px);$('cross').setAttribute('cy',p.py);
   $('hVal').textContent=p.t;$('hUnit').textContent=it.unit;$('hTag').textContent=state(j,l);$('hTag').className=j?'off':'';
-  $('hDate').innerHTML=`${kl(p.r.date)}<small>${esc(since(p.r.date))}</small>`}
+  $('hDate').innerHTML=`${kl(p.r.date)}<i aria-hidden="true">›</i><small>${esc(since(p.r.date))}</small>`}
 const hide=()=>show(pts.length-1);
 const cx=e=>e.clientX-$('chart').getBoundingClientRect().left,at=x=>geo.x0+(x-geo.L)/(geo.R-geo.L)*(geo.x1-geo.x0);
 const near=e=>{const x=cx(e);let b=-1;pts.forEach((p,i)=>{if(p.x>=geo.x0&&p.x<=geo.x1&&(b<0||Math.abs(p.px-x)<Math.abs(pts[b].px-x)))b=i});show(b)};
@@ -362,6 +366,8 @@ $('setBtn').onclick=setForm;
 $('addFirst').onclick=()=>recForm();
 $('items').onclick=e=>{const b=e.target.closest('[data-i]');if(b){choose(b.dataset.i);$('items').querySelector('[aria-pressed=true]').focus({preventScroll:true})}};
 $('star').onclick=()=>{const i=S.items.find(i=>i.id==sel),on=!keeper()(i);commit(on?`‘${short(i.name)}’ 계속 보기`:`‘${short(i.name)}’ 그 외로 옮김`,()=>i.pin=on)};
+const openLog=id=>{for(const d of $('cards').querySelectorAll('details'))d.open=d.dataset.k==id;$('logDlg').showModal();const d=$('cards').querySelector('details[open]');if(d)d.scrollIntoView({block:'nearest'});else $('logDlg').scrollTop=0};
+$('hDate').onclick=()=>openLog(pts[hot]?.r.id);$('logBtn').onclick=()=>{$('moreDlg').close();openLog()};$('logX').onclick=()=>$('logDlg').close();$('logDlg').onclick=e=>{if(e.target==$('logDlg'))$('logDlg').close()};
 $('cards').onclick=e=>{const b=e.target.closest('[data-r]');if(b)recForm(b.dataset.r)};
 $('table').onclick=e=>{const b=e.target.closest('[data-r]');if(b)recForm(b.dataset.r)};
 
