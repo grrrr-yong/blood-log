@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>피검사 기록</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="피검사 기록">
+<meta name="theme-color" content="#0b4f8a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b4f8a'/%3E%3Cpath d='M5 21l7-9 6 6 9-10' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#eef1f5);--sub:light-dark(#535b68,#a9b2bf);
+--line:light-dark(#d9dee5,#2b323c);--soft:light-dark(#eaf1f8,#18212c);--blue:light-dark(#0b4f8a,#6fb0ea);
+--mark:light-dark(#1c68b0,#5a9fdc);--band:light-dark(#dcebf8,#16304a);--red:light-dark(#b8101d,#ff8d8d);
+--head:light-dark(#0b4f8a,#0a2f52);--btn:light-dark(#0b4f8a,#2566a0)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere;overflow-x:clip}
+.wrap{max-width:1180px;margin:auto;padding-inline:max(4vw,16px)}
+h1{margin:0;font-size:clamp(26px,4vw,38px);line-height:1.15;letter-spacing:-.02em}
+h2{margin:0;font-size:22px;line-height:1.3}
+p{margin:0}
+small,.sub{font-size:14px;color:var(--sub)}
+button,input,select,textarea{font:inherit;color:inherit}
+button,.file{min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+button:hover,.file:hover{border-color:var(--blue)}
+.pri{background:var(--btn);border-color:var(--btn);color:#fff;font-weight:600}
+.link{border:0;background:none;padding:4px 0;color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+:focus-visible,.file:focus-within{outline:3px solid var(--mark);outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+header{background:var(--head);color:#fff}
+header .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center;padding-block:26px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}header #addRec{background:none;color:#fff;border-color:#fff9}header .pri{background:#fff;color:#0b4f8a;border-color:#fff;font-weight:700}
+header .link{background:none;color:#fff;border:0;font-weight:400;text-align:left}
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+.note{background:var(--soft);padding-block:12px}
+.warn{color:var(--red);font-weight:600}
+main section{padding-block:28px}
+main section+section{border-top:1px solid var(--line)}
+#look{display:grid;grid-template-columns:300px minmax(0,1fr);gap:32px}
+#items{display:grid;align-content:start}
+#items button{display:grid;grid-template-columns:1fr auto;gap:0 10px;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 12px;align-items:baseline}
+#items button[aria-pressed=true]{background:var(--soft);box-shadow:inset 0 0 0 2px var(--blue);border-radius:8px}
+#items b{font-size:22px;line-height:1.3;text-align:right}
+#items span:nth-child(4){text-align:right}
+.off{color:var(--red);font-weight:600}
+#chart{width:100%;height:330px;display:block;touch-action:pan-y}
+#chart text{font-size:13px;fill:var(--sub)}
+#chart .val{font-size:15px;font-weight:700;fill:var(--ink)}
+.plot{position:relative;margin-top:14px}
+#tip{position:absolute;top:0;pointer-events:none;background:var(--ink);color:var(--bg);padding:7px 11px;border-radius:8px;font-size:14px;line-height:1.45;max-width:210px}
+.seg{display:flex}.seg button{border-radius:0;margin-left:-1px;padding-inline:12px}
+.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}
+.seg [aria-pressed=true]{background:var(--btn);color:#fff}
+.scroll{overflow-x:auto;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:14px;color:var(--sub);font-weight:500;vertical-align:bottom}
+th:first-child,td:first-child{text-align:left;padding-left:0;position:sticky;left:0;background:var(--bg)}
+.memo{text-align:left;white-space:normal;min-width:180px}
+#doses{list-style:none;padding:0;margin:10px 0 0}
+#doses li{display:flex;gap:4px 18px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0;flex-wrap:wrap}
+#doses b{min-width:80px}#doses li{font-variant-numeric:tabular-nums}
+#empty{padding-block:56px;max-width:620px}
+#empty p{margin:12px 0 22px}
+dialog{border:0;border-radius:14px;padding:0;width:min(680px,calc(100vw - 20px));max-height:calc(100dvh - 20px);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0009}
+dialog form{padding:22px;display:grid;gap:14px}
+.foot{position:sticky;bottom:0;background:var(--bg);padding-block:12px;margin-bottom:-22px;display:flex;gap:8px;border-top:1px solid var(--line)}
+.foot{justify-content:flex-end}.foot .del{margin-right:auto;color:var(--red)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+label>span,.lab{display:block;font-size:14px;color:var(--sub);margin-bottom:3px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 82px 110px 62px;gap:8px;align-items:center}
+.row em{font-style:normal;font-size:13px;color:var(--sub)}
+.item{border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:10px}
+.four{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#toast{position:fixed;inset:auto 16px 20px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 18px;display:flex;gap:16px;align-items:center;z-index:9}
+#toast button{background:none;border:0;color:inherit;text-decoration:underline;font-weight:700;padding:4px}
+footer{padding-block:24px 60px;border-top:1px solid var(--line)}
+footer .bar{justify-content:flex-start;margin-block:12px}
+@media(max-width:820px){#look{grid-template-columns:minmax(0,1fr);gap:22px}#items{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}#items button{grid-template-columns:minmax(0,1fr);align-content:start;font-size:15px}#items b,#items span:nth-child(4){text-align:left}#items small{order:1}}
+@media(max-width:520px){.row{grid-template-columns:minmax(0,1fr) 78px 92px}.row em{grid-column:1/-1;margin-top:-6px}.four{grid-template-columns:1fr 1fr}dialog form{padding:16px}.foot{margin-bottom:-16px}.acts{width:100%}.acts button{flex:1}}
+@media print{:root{color-scheme:light}button,.bar button,footer,#toast,#tip,.note{display:none!important}#items{display:none}header{background:none;color:#000}header .wrap{padding-block:0 8px}body{font-size:12px}#look{display:block}main section{padding-block:12px}td .link{color:inherit;text-decoration:none;display:inline!important;min-height:0}.scroll{overflow:visible}th,td{padding:4px 6px;white-space:normal}.memo{min-width:0}}
+@media print{td:not(.memo){white-space:nowrap}th{overflow-wrap:normal}#doses .link{display:inline!important;min-height:0;color:inherit;text-decoration:none}#recSec>.sub{display:none}}
+.pv{display:grid;grid-template-columns:24px minmax(0,1fr) 100px 58px;gap:10px;align-items:center;padding-block:4px}
+.pv input[type=checkbox],.chk input{width:22px;min-height:22px;height:22px;margin:0}.pv em{font-style:normal;font-size:13px;color:var(--sub)}
+.pv label{line-height:1.35;padding-block:4px}#pv h3{margin:14px 0 4px;font-size:17px}.chk{display:grid;grid-template-columns:24px 1fr;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.chk span,.chk small{color:inherit;margin:0}.map{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center}
+#impText,#prompt{font:14px/1.5 ui-monospace,Menlo,monospace;word-break:normal}#impText{font-size:16px}summary{cursor:pointer;padding-block:8px;color:var(--blue)}
+#impDlg ol{margin:0;padding-left:22px;display:grid;gap:4px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div><h1>피검사 기록</h1><button class="link" id="nextBtn"></button></div>
+  <div class="acts"><button class="pri" id="addImp">캡처 결과 가져오기</button><button id="addRec">직접 입력</button></div>
+</div></header>
+<div class="note" id="iosBar" hidden><div class="wrap">기록을 넣기 전에 Safari의 공유 버튼에서 ‘홈 화면에 추가’를 누르고, 그 아이콘으로 열어 주세요. Safari와 홈 화면 앱은 기록이 따로 저장되고, Safari에만 두면 오래 안 열었을 때 지워질 수 있습니다.</div></div>
+<div class="note" id="demoBar" hidden><div class="wrap bar"><span>예시 데이터를 보는 중입니다. 여기서 바꾼 내용은 저장되지 않습니다.</span><button id="demoEnd">예시 끝내기</button></div></div>
+<div class="note warn" id="err" role="alert" hidden><div class="wrap"></div></div>
+<main class="wrap">
+  <div id="empty">
+    <h2>첫 검사 결과를 넣어 보세요</h2>
+    <p>검사지 캡처를 LLM에 읽힌 뒤 그 결과를 붙여넣거나, 직접 적을 수 있습니다. 혈당, 콜레스테롤, 간 수치, 호르몬 등을 날짜별로 모아 변화를 그래프로 보여 줍니다. 기록은 이 브라우저 안에만 저장됩니다.</p>
+    <div class="bar" style="justify-content:flex-start"><button class="pri" id="addImp2">캡처 결과 가져오기</button><button id="addFirst">직접 입력</button><button id="demo">예시로 둘러보기</button></div>
+  </div>
+  <section id="look">
+    <div id="items" aria-label="항목별 최근 결과"></div>
+    <div>
+      <div class="bar"><h2 id="cTitle"></h2><div class="seg" id="span" aria-label="그래프 기간"></div></div>
+      <p class="sub" id="cSub"></p>
+      <div class="plot"><svg id="chart" role="img" tabindex="0"></svg><div id="tip" hidden></div></div>
+      <button class="link" id="goalBtn">주치의가 정한 목표 범위 넣기</button>
+    </div>
+  </section>
+  <section id="recSec"><div class="bar"><h2>검사 기록</h2><button id="print">진료용 인쇄</button></div>
+    <p class="sub">날짜를 누르면 고치거나 지울 수 있습니다.</p>
+    <div class="scroll" id="table"></div></section>
+  <section id="doseSec"><div class="bar"><h2>약 용량 변경</h2><button id="addDose">용량 변경 추가</button></div>
+    <p class="sub" id="doseNone">용량이 바뀐 날을 적어 두면 그래프 아래에 함께 표시됩니다.</p>
+    <ul id="doses"></ul></section>
+</main>
+<footer><div class="wrap">
+  <h2>백업과 설정</h2>
+  <p class="sub" id="bk"></p>
+  <div class="bar"><button id="exp">백업 파일 저장</button><label class="file">백업 불러오기<input id="imp" type="file" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;min-height:1px;height:1px;padding:0"></label><button id="csv">엑셀용 CSV 저장</button><button id="setBtn">항목과 범위 설정</button></div>
+  <p class="sub">참고범위는 검사기관마다 다르고, 치료 목표는 사람마다 다릅니다. 이 페이지의 높음·낮음 표시는 입력된 범위와 비교한 것일 뿐이며, 해석과 약 조절은 주치의와 상의하세요.</p>
+</div></footer>
+
+<dialog id="recDlg" aria-labelledby="recH"><form novalidate>
+  <h2 id="recH"></h2>
+  <div class="two"><label><span>검사일</span><input type="date" id="rDate"></label><label><span>병원 (선택)</span><input id="rPlace" list="places" autocomplete="off"><datalist id="places"></datalist></label></div>
+  <p class="sub">검사한 항목만 적으세요. 검사지에 “&lt;0.04”처럼 나오면 ‘미만’을 고르고 0.04를 적습니다.</p>
+  <div id="rVals" style="display:grid;gap:10px"></div>
+  <label><span>메모 (선택)</span><textarea id="rNote" rows="2" placeholder="예: 채혈 전 약 복용, 피로감, 의사 설명"></textarea></label>
+  <p class="warn" role="alert"></p>
+  <div class="foot"><button type="button" class="del">삭제</button><button type="button" class="no">취소</button><button class="pri">저장</button></div>
+</form></dialog>
+<dialog id="impDlg" aria-labelledby="impH"><form novalidate>
+  <h2 id="impH">캡처 결과 가져오기</h2>
+  <ol><li>검사지를 캡처하고 이름과 환자번호는 잘라냅니다.</li><li>아래 프롬프트와 캡처를 함께 LLM에 보냅니다.</li><li>받은 JSON이나 CSV를 붙여넣거나 파일로 올립니다.</li></ol>
+  <div><button type="button" id="copy">LLM용 프롬프트 복사</button><details><summary>프롬프트 보기</summary><textarea id="prompt" rows="9" readonly aria-label="LLM용 프롬프트"></textarea></details></div>
+  <label><span>LLM이 준 JSON 또는 CSV</span><textarea id="impText" rows="5" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea></label>
+  <div><label class="file">파일로 올리기<input id="impFile" type="file" accept=".json,.csv,.txt,application/json,text/csv,text/plain" style="position:absolute;opacity:0;width:1px;min-height:1px;height:1px;padding:0"></label></div>
+  <p id="pvHelp" hidden><b>검사지와 숫자를 하나씩 비교해 주세요.</b> LLM은 소수점이나 날짜를 잘못 읽을 수 있습니다. 틀린 값은 여기서 고치면 됩니다.</p>
+  <div id="pv"></div>
+  <p class="warn" role="alert"></p>
+  <div class="foot"><button type="button" class="no">취소</button><button class="pri" id="impGo">내용 확인</button></div>
+</form></dialog>
+<dialog id="doseDlg" aria-labelledby="doseH"><form novalidate>
+  <h2 id="doseH"></h2>
+  <div class="two"><label><span>바뀐 날</span><input type="date" id="dDate"></label><label><span>하루 용량 (mcg)</span><input id="dMcg" inputmode="decimal" autocomplete="off"></label></div>
+  <label><span>약 이름, 복용법 (선택)</span><input id="dNote" placeholder="예: 약 이름, 아침 공복" autocomplete="off"></label>
+  <p class="warn" role="alert"></p>
+  <div class="foot"><button type="button" class="del">삭제</button><button type="button" class="no">취소</button><button class="pri">저장</button></div>
+</form></dialog>
+<dialog id="nextDlg" aria-labelledby="nextH"><form novalidate>
+  <h2 id="nextH">다음 검사 일정</h2>
+  <label><span>날짜</span><input type="date" id="nDate"></label>
+  <label><span>메모 (선택)</span><input id="nNote" placeholder="예: 진료 1주 전 채혈, 금식" autocomplete="off"></label>
+  <p class="warn" role="alert"></p>
+  <div class="foot"><button type="button" class="del">일정 지우기</button><button type="button" class="no">취소</button><button class="pri">저장</button></div>
+</form></dialog>
+<dialog id="setDlg" aria-labelledby="setH"><form novalidate>
+  <h2 id="setH">항목과 범위 설정</h2>
+  <p class="sub">미리 넣은 참고범위는 일반적인 성인 예시입니다. 내 검사지에 적힌 범위와 단위로 바꾸세요. 목표를 넣으면 참고범위 대신 목표와 비교합니다. 단위를 바꿔도 이미 적은 수치는 환산되지 않습니다.</p>
+  <div id="sItems" style="display:grid;gap:12px"></div>
+  <button type="button" id="sAdd">항목 추가</button>
+  <p class="warn" role="alert"></p>
+  <div class="foot"><button type="button" class="no">취소</button><button class="pri">저장</button></div>
+</form></dialog>
+<div id="toast" role="status" hidden><span></span><button>되돌리기</button></div>
+
+<script>
+{
+const KEY='blood-log-v1', $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const DAY=864e5, ms=s=>Date.UTC(...s.split('-').map((n,i)=>i==1?n-1:+n));
+const okDate=s=>typeof s=='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&!isNaN(ms(s))&&new Date(ms(s)).toISOString().slice(0,10)==s;
+const kd=s=>s.replaceAll('-','.');
+const num=s=>{s=String(s??'').trim();if(/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s))s=s.replaceAll(',','');return /^(\d+\.?\d*|\.\d+)$/.test(s)?+s:null};
+/* 저장 형식은 "0.5", "<0.04", ">100" */
+const val=s=>{const m=/^([<>]?)\s*(.+)$/.exec(String(s??'').trim());const n=m&&num(m[2]);return n==null?null:{op:m[1],n,t:m[1]+m[2].trim()}};
+const I=(id,name,unit,lo=null,hi=null)=>({id,name,unit,lo,hi,glo:null,ghi:null,hide:false});
+const fresh=()=>({v:1,items:[I('glu','공복혈당','mg/dL',70,99),I('a1c','당화혈색소','%',4,5.6),I('chol','총콜레스테롤','mg/dL',null,200),I('ldl','LDL 콜레스테롤','mg/dL',null,130),I('hdl','HDL 콜레스테롤','mg/dL',40),I('trig','중성지방','mg/dL',null,150),I('ast','AST','U/L',null,40),I('alt','ALT','U/L',null,40),I('cr','크레아티닌','mg/dL',.5,1.2),I('hb','혈색소','g/dL',12,17),I('tsh','TSH','mIU/L',.4,4),I('ft4','Free T4','ng/dL',.8,1.8),I('t3','T3','ng/dL',80,200),I('tg','Tg (티로글로불린)','ng/mL'),I('tgab','Tg 항체','IU/mL'),I('ca','칼슘','mg/dL',8.6,10.2),I('pth','PTH (부갑상선호르몬)','pg/mL',15,65),I('p','인','mg/dL',2.5,4.5),I('vitd','비타민 D','ng/mL',30,100),I('alb','알부민','g/dL',3.5,5.2)],recs:[],doses:[],next:null,backup:null});
+const clean=o=>{
+  if(!o||typeof o!='object'||!Array.isArray(o.items)||!Array.isArray(o.recs))throw Error('형식이 다름');
+  const str=x=>typeof x=='string'?x:'', n=x=>typeof x=='number'&&isFinite(x)?x:null, id=x=>/^[\w-]{1,40}$/.test(x)?x:uid();
+  const items=o.items.map(i=>({id:id(i.id),name:str(i.name)||'이름 없음',unit:str(i.unit),lo:n(i.lo),hi:n(i.hi),glo:n(i.glo),ghi:n(i.ghi),hide:!!i.hide}));
+  for(const d of fresh().items)if(!items.some(i=>i.id==d.id))items.push(d);
+  const recs=o.recs.map(r=>{if(!okDate(r.date))throw Error('날짜 오류');const vals={};for(const i of items){const v=val(r.vals?.[i.id]);if(v)vals[i.id]=v.t}return{id:id(r.id),date:r.date,place:str(r.place),note:str(r.note),vals}});
+  const doses=(o.doses||[]).filter(d=>okDate(d.date)&&n(d.mcg)!=null).map(d=>({id:id(d.id),date:d.date,mcg:d.mcg,note:str(d.note)}));
+  return{v:1,items,recs,doses,next:o.next&&okDate(o.next.date)?{date:o.next.date,note:str(o.next.note)}:null,backup:okDate(o.backup)?o.backup:null};
+};
+let S=fresh(),demo=false,sel='glu',span=0,pts=[],hot=-1,blocked=false,undo=null,tt;
+const fail=m=>{$('err').hidden=!m;$('err').firstElementChild.textContent=m||''};
+const load=()=>{let raw;
+  try{raw=localStorage.getItem(KEY)}catch{blocked=true;return fail('이 브라우저에서는 저장이 막혀 있습니다. 창을 닫으면 기록이 사라지니 일반 창(시크릿 모드 아님)에서 열어 주세요.')}
+  if(!raw){S=fresh();return}
+  try{S=clean(JSON.parse(raw))}catch{try{localStorage.setItem(KEY+'-broken-'+Date.now(),raw);S=fresh();fail('저장된 기록을 읽지 못했습니다. 원본은 브라우저에 따로 보관했습니다. 백업 파일이 있으면 불러와 주세요.')}catch{blocked=true;fail('저장된 기록을 읽지 못했습니다. 원본을 지키기 위해 새 내용은 저장하지 않습니다.')}}
+};
+const save=()=>{if(demo||blocked)return;try{localStorage.setItem(KEY,JSON.stringify(S));fail('')}catch{fail('저장하지 못했습니다. 저장 공간이 찼을 수 있습니다. 지금 백업 파일을 저장해 주세요.')}};
+const commit=(msg,fn)=>{undo=JSON.stringify(S);fn();save();render();toast(msg,true)};
+const toast=(msg,u)=>{const t=$('toast');t.firstElementChild.textContent=msg;t.lastElementChild.hidden=!u;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,8000)};
+$('toast').lastElementChild.onclick=()=>{S=JSON.parse(undo);save();render();toast('되돌렸습니다')};
+
+const lim=i=>i.glo!=null||i.ghi!=null?{lo:i.glo,hi:i.ghi,w:'목표'}:i.lo!=null||i.hi!=null?{lo:i.lo,hi:i.hi,w:'참고범위'}:null;
+const rng=l=>l.lo==null?`${l.hi} 이하`:l.hi==null?`${l.lo} 이상`:`${l.lo}–${l.hi}`;
+/* 1 높음, -1 낮음, 0 범위 안, null 비교 불가 */
+const judge=(v,l)=>{if(!l)return null;const{op,n}=v,{lo,hi}=l;
+  if(op=='<'){if(lo!=null&&n<=lo)return -1;return lo==null&&n<=hi?0:null}
+  if(op=='>'){if(hi!=null&&n>=hi)return 1;return hi==null&&n>=lo?0:null}
+  return lo!=null&&n<lo?-1:hi!=null&&n>hi?1:0};
+const arrow=j=>j==1?'▲ ':j==-1?'▼ ':'';
+const recs=()=>[...S.recs].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+const doses=()=>[...S.doses].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+const series=id=>recs().filter(r=>r.vals[id]).map(r=>({r,x:ms(r.date),...val(r.vals[id])}));
+const doseAt=d=>doses().filter(x=>x.date<=d).pop();
+const used=()=>S.items.filter(i=>!i.hide&&S.recs.some(r=>r.vals[i.id]));
+
+function render(){
+  const has=S.recs.length>0,u=used();
+  $('demoBar').hidden=!demo;$('empty').hidden=has;$('recSec').hidden=!has;$('look').hidden=!u.length;$('doseSec').hidden=!has&&!S.doses.length;
+  const n=S.next;let t='다음 검사 일정 넣기';
+  if(n){const d=Math.round((ms(n.date)-ms(today()))/DAY);t=`다음 검사 ${kd(n.date)} (${d>0?`${d}일 남음`:d==0?'오늘':`${-d}일 지남`})${n.note?` · ${n.note}`:''}`}
+  $('nextBtn').textContent=t;
+  const last=S.backup;$('bk').textContent=`기록은 이 기기의 이 브라우저에만 있습니다. 브라우저 데이터를 지우면 함께 사라지니 백업 파일을 따로 두세요. ${last?`마지막 백업 ${kd(last)}`:'아직 백업한 적이 없습니다.'}`;
+  if(!u.some(i=>i.id==sel)&&u.length)sel=u[0].id;
+  $('items').innerHTML=u.map(i=>{const s=series(i.id),v=s.at(-1),l=lim(i),j=judge(v,l);
+    return `<button aria-pressed="${i.id==sel}" data-i="${esc(i.id)}"><span>${esc(i.name)}</span><b>${esc(v.t)}</b><small>${kd(v.r.date)}</small><span class="${j?'off':'sub'}">${j==null?(l?'비교 불가':'범위 미설정'):j?arrow(j)+l.w+(j>0?'보다 높음':'보다 낮음'):l.w+' 안'}</span></button>`}).join('');
+  const rs=recs().reverse(),dz=S.doses.length;
+  $('table').innerHTML=`<table><thead><tr><th>검사일</th>${u.map(i=>`<th>${esc(i.name)}<br>${esc(i.unit)}</th>`).join('')}${dz?'<th>약 용량<br>mcg</th>':''}<th class="memo">병원 · 메모</th></tr></thead><tbody>${rs.map(r=>`<tr><td><button class="link" data-r="${esc(r.id)}">${kd(r.date)}</button></td>${u.map(i=>{const v=val(r.vals[i.id]);if(!v)return'<td></td>';const j=judge(v,lim(i));return`<td class="${j?'off':''}"${j?` aria-label="${esc(v.t)} ${j>0?'높음':'낮음'}"`:''}>${arrow(j)}${esc(v.t)}</td>`}).join('')}${dz?`<td>${doseAt(r.date)?.mcg??''}</td>`:''}<td class="memo">${esc([r.place,r.note].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody></table>`;
+  $('doseNone').hidden=!!dz;
+  $('doses').innerHTML=doses().reverse().map(d=>`<li><button class="link" data-d="${esc(d.id)}">${kd(d.date)}</button><b>${d.mcg} mcg</b><span>${esc(d.note)}</span></li>`).join('');
+  $('span').innerHTML=[[0,'전체'],[3,'3년'],[1,'1년']].map(([y,n])=>`<button aria-pressed="${span==y}" data-y="${y}">${n}</button>`).join('');
+  draw();
+}
+const nice=(a,b,k=4)=>{const r=(b-a)/k,p=10**Math.floor(Math.log10(r)),s=[1,2,2.5,5,10].find(m=>m*p>=r)*p,o=[];for(let i=Math.ceil(a/s-1e-9);i*s<=b+s*1e-6;i++)o.push(+(i*s).toPrecision(8));return o};
+function draw(){
+  const svg=$('chart'),W=svg.clientWidth,it=S.items.find(i=>i.id==sel);hot=-1;$('tip').hidden=true;
+  if(!W||!it)return;
+  const all=series(sel);if(!all.length)return;
+  const now=new Date(ms(today())),cut=span?Date.UTC(now.getUTCFullYear()-span,now.getUTCMonth(),now.getUTCDate()):-Infinity;
+  const s=all.filter(p=>p.x>=cut),l=lim(it);
+  $('cTitle').textContent=`${it.name} 변화`;$('goalBtn').hidden=it.glo!=null||it.ghi!=null;
+  if(!s.length){pts=[];$('cSub').textContent=it.unit;svg.innerHTML='<text x="0" y="40">이 기간에는 결과가 없습니다. 기간을 전체로 바꿔 보세요.</text>';return}
+  const horm=S.doses.length,H=330,L=48,R=W-18,T=26,B=horm?H-88:H-30;
+  const b=[l?.lo,l?.hi].filter(x=>x!=null),ys=[...s.map(p=>p.n),...b],mn=Math.min(...ys),mx=Math.max(...ys);
+  const log=mn>0&&mx/mn>=40;let lo,hi,tk;
+  if(log){lo=Math.floor(Math.log10(mn));hi=Math.ceil(Math.log10(mx));tk=[];for(let e=lo;e<=hi;e++)tk.push(+(10**e).toPrecision(3))}
+  else{const g=(mx-mn||mx||1)*.15;lo=mn<g*4?0:mn-g;hi=mx+g;tk=nice(lo,hi)}
+  const f=n=>log?Math.log10(n):n,Y=n=>B-(f(n)-lo)/(hi-lo)*(B-T);
+  let x0=s[0].x,x1=s.at(-1).x;const pad=Math.max((x1-x0)*.03,(x1-x0<60*DAY?30:0)*DAY);x0-=pad;x1+=pad;
+  const X=x=>L+(x-x0)/(x1-x0)*(R-L);
+  $('cSub').textContent=[it.unit,l?`${l.w} ${rng(l)}`:'범위 미설정',log?'로그 눈금 (한 칸이 10배)':'',s.some(p=>p.op)?'빈 원은 미만·초과로 나온 값':''].filter(Boolean).join(' · ');
+  let h=tk.map(t=>`<path d="M${L} ${Y(t)}H${R}" stroke="var(--line)"/><text x="${L-8}" y="${Y(t)+4}" text-anchor="end">${t}</text>`).join('');
+  if(l){const a=l.hi==null?T:Y(l.hi),z=l.lo==null?B:Y(l.lo);h=`<rect x="${L}" y="${a}" width="${R-L}" height="${Math.max(0,z-a)}" fill="var(--band)"/>`+h+b.map(n=>`<path d="M${L} ${Y(n)}H${R}" stroke="var(--sub)" stroke-width="1.5" stroke-dasharray="6 4"/>`).join('')}
+  const D0=new Date(x0),months=(x1-x0)/DAY/30.4,room=Math.max(2,Math.floor((R-L)/62)),st=[1,2,3,6,12,24,60,120].find(m=>months/m<=room)||120;
+  for(let k=D0.getUTCFullYear()*12;;k++){const t=Date.UTC(Math.floor(k/12),k%12);if(t>x1)break;if(t<x0||k%st)continue;const y=Math.floor(k/12),m=k%12+1,px=X(t);if(px<L+18||px>R-18)continue;h+=`<path d="M${px} ${B}v5" stroke="var(--sub)"/><text x="${px}" y="${B+20}" text-anchor="middle">${st>=12?y:`${String(y).slice(2)}.${m}`}</text>`}
+  h+=`<path d="M${L} ${B}H${R}" stroke="var(--sub)"/>`;
+  if(horm){const ds=doses(),yy=H-26;h+=`<text x="${L}" y="${H-44}">약 용량 (mcg)</text>`;
+    ds.forEach((d,i)=>{const a=Math.max(ms(d.date),x0),z=Math.min(ds[i+1]?ms(ds[i+1].date):x1,x1);if(a>=z)return;const w=Math.max(1,X(z)-X(a)-2);h+=`<rect x="${X(a)}" y="${yy-10}" width="${w}" height="24" rx="4" fill="var(--soft)"/>`;if(w>34)h+=`<text x="${X(a)+7}" y="${yy+7}" style="fill:var(--ink)">${d.mcg}</text>`})}
+  pts=s.map(p=>({...p,px:X(p.x),py:Y(p.n)}));
+  h+=`<path id="cross" stroke="var(--sub)"/><path d="M${pts.map(p=>p.px+' '+p.py).join('L')}" fill="none" stroke="var(--mark)" stroke-width="2" stroke-linejoin="round"/>`;
+  h+=pts.map(p=>{const j=judge(p,l),c=j?'var(--red)':'var(--mark)';return`<circle cx="${p.px}" cy="${p.py}" r="7" fill="var(--bg)"/><circle cx="${p.px}" cy="${p.py}" r="${p.op?4:5}" fill="${p.op?'var(--bg)':c}" stroke="${c}" stroke-width="${p.op?2:0}"/>`}).join('');
+  const e=pts.at(-1);h+=`<text class="val" x="${Math.min(e.px+6,R+10)}" y="${e.py-13}" text-anchor="end">${esc(e.t)}</text>`;
+  svg.innerHTML=h;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.dataset.t=T;svg.dataset.b=B;
+  svg.setAttribute('aria-label',`${it.name} 그래프, 결과 ${s.length}개, 최근 ${e.t} ${it.unit}. 좌우 화살표로 값을 볼 수 있습니다.`);
+}
+function show(i){if(!pts[i])return;hot=i;const p=pts[i],svg=$('chart'),tip=$('tip'),it=S.items.find(i=>i.id==sel),d=doseAt(p.r.date),l=lim(it);
+  $('cross').setAttribute('d',`M${p.px} ${svg.dataset.t}V${svg.dataset.b}`);
+  tip.innerHTML=`${kd(p.r.date)}<br><b>${esc(p.t)} ${esc(it.unit)}</b>${l?`<br>${l.w} ${rng(l)}`:''}${d?`<br>약 ${d.mcg} mcg`:''}`;
+  tip.hidden=false;const w=tip.offsetWidth;tip.style.left=(p.px+w+16>svg.clientWidth?Math.max(0,p.px-w-12):p.px+12)+'px';}
+const hide=()=>{$('tip').hidden=true;$('cross')?.removeAttribute('d');hot=-1};
+const near=e=>{if(!pts.length)return;const x=e.clientX-$('chart').getBoundingClientRect().left;let b=0;pts.forEach((p,i)=>{if(Math.abs(p.px-x)<Math.abs(pts[b].px-x))b=i});show(b)};
+$('chart').onpointermove=near;$('chart').onpointerdown=near;$('chart').onpointerleave=e=>{if(e.pointerType=='mouse')hide()};$('chart').onblur=hide;
+$('chart').onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d&&pts.length){e.preventDefault();show(hot<0?pts.length-1:Math.max(0,Math.min(pts.length-1,hot+d)))}};
+const ro=new ResizeObserver(draw);ro.observe($('chart').parentElement);
+
+/* 입력 창 공통: 내용을 고친 뒤에는 Esc로 닫히지 않음 */
+let edit=null;
+const setup=(id,onsave,ondel)=>{const d=$(id),q=s=>d.querySelector(s);let dirty=false;
+  d.addEventListener('input',()=>dirty=true);d.addEventListener('cancel',e=>{if(dirty){e.preventDefault();q('.warn[role]').textContent='저장하지 않은 내용이 있습니다. 저장 또는 취소를 눌러 주세요.'}});
+  q('.no').onclick=()=>d.close();if(ondel)q('.del').onclick=()=>{d.close();ondel()};
+  q('form').onsubmit=e=>{e.preventDefault();const m=onsave();if(m)q('.warn[role]').textContent=m;else d.close()};
+  return(can)=>{dirty=false;q('.warn[role]').textContent='';if(ondel)q('.del').hidden=!can;d.showModal();q('form').parentElement.scrollTop=0}};
+const put=(arr,o)=>{const i=arr.findIndex(x=>x.id==o.id);if(i<0)arr.push(o);else arr[i]=o};
+
+const openRec=setup('recDlg',()=>{
+  const date=$('rDate').value;if(!okDate(date))return'검사일을 골라 주세요.';if(date>today())return'검사일이 오늘보다 뒤입니다.';
+  const old=S.recs.find(r=>r.id==edit),vals={...old?.vals};
+  for(const el of $('rVals').querySelectorAll('input')){const id=el.dataset.i,op=$('op-'+id).value,t=el.value.trim();if(!t){delete vals[id];continue}
+    const v=val(/^[<>]/.test(t)?t:op+t);if(!v){el.focus();return`‘${el.dataset.n}’ 값은 숫자로 적어 주세요.`}vals[id]=v.t}
+  if(!Object.keys(vals).length)return'결과를 하나 이상 적어 주세요.';
+  const o={id:edit||uid(),date,place:$('rPlace').value.trim(),note:$('rNote').value.trim(),vals};
+  commit('검사 결과를 저장했습니다',()=>put(S.recs,o));navigator.storage?.persist?.().catch(()=>{});
+},()=>commit('검사 결과를 지웠습니다',()=>S.recs=S.recs.filter(r=>r.id!=edit)));
+const recForm=id=>{const r=S.recs.find(x=>x.id==id);edit=r?.id||null;$('recH').textContent=r?'검사 결과 고치기':'검사 결과 추가';
+  $('rDate').value=r?.date||today();$('rDate').max=today();$('rPlace').value=r?r.place:recs().at(-1)?.place||'';$('rNote').value=r?.note||'';
+  $('places').innerHTML=[...new Set(S.recs.map(x=>x.place).filter(Boolean))].map(p=>`<option value="${esc(p)}">`).join('');
+  const us=new Set(used());$('rVals').innerHTML=S.items.filter(i=>!i.hide||r?.vals[i.id]).sort((a,b)=>us.has(b)-us.has(a)).map(i=>{const v=val(r?.vals[i.id]),k=esc(i.id);return`<div class="row"><label for="v-${k}">${esc(i.name)}</label><select id="op-${k}" aria-label="${esc(i.name)} 값 종류">${[['','같음'],['<','미만'],['>','초과']].map(([a,b])=>`<option value="${esc(a)}"${v?.op==a?' selected':''}>${b}</option>`).join('')}</select><input id="v-${k}" data-i="${k}" data-n="${esc(i.name)}" inputmode="decimal" autocomplete="off" value="${esc(v?v.t.slice(v.op.length):'')}"><em>${esc(i.unit)}</em></div>`}).join('');
+  openRec(!!r)};
+const openDose=setup('doseDlg',()=>{const date=$('dDate').value,m=num($('dMcg').value);if(!okDate(date))return'날짜를 골라 주세요.';if(m==null)return'용량을 숫자로 적어 주세요.';
+  const o={id:edit||uid(),date,mcg:m,note:$('dNote').value.trim()};commit('용량 변경을 저장했습니다',()=>put(S.doses,o))},
+  ()=>commit('용량 변경을 지웠습니다',()=>S.doses=S.doses.filter(d=>d.id!=edit)));
+const doseForm=id=>{const d=S.doses.find(x=>x.id==id);edit=d?.id||null;$('doseH').textContent=d?'용량 변경 고치기':'용량 변경 추가';$('dDate').value=d?.date||today();$('dMcg').value=d?.mcg??'';$('dNote').value=d?d.note:doses().at(-1)?.note||'';openDose(!!d)};
+const openNext=setup('nextDlg',()=>{const date=$('nDate').value;if(!okDate(date))return'날짜를 골라 주세요.';commit('일정을 저장했습니다',()=>S.next={date,note:$('nNote').value.trim()})},()=>commit('일정을 지웠습니다',()=>S.next=null));
+$('nextBtn').onclick=()=>{$('nDate').value=S.next?.date||'';$('nNote').value=S.next?.note||'';openNext(!!S.next)};
+
+const F=[['lo','참고 하한'],['hi','참고 상한'],['glo','목표 하한'],['ghi','목표 상한']];
+const itemRow=i=>`<fieldset class="item" data-i="${esc(i.id)}" style="margin:0"><div class="two"><label><span>항목</span><input data-k="name" value="${esc(i.name)}"></label><label><span>단위</span><input data-k="unit" value="${esc(i.unit)}"></label></div><div class="four">${F.map(([k,n])=>`<label><span>${n}</span><input data-k="${k}" inputmode="decimal" value="${i[k]??''}"></label>`).join('')}</div><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-k="hide" ${i.hide?'checked':''} style="width:20px;min-height:20px"> 숨기기 (기록은 남습니다)</label></fieldset>`;
+const openSet=setup('setDlg',()=>{const out=[];
+  for(const f of $('sItems').children){const g=k=>f.querySelector(`[data-k=${k}]`),o={id:f.dataset.i,name:g('name').value.trim(),unit:g('unit').value.trim(),hide:g('hide').checked};
+    if(!o.name){g('name').focus();return'항목 이름을 적어 주세요.'}
+    for(const[k,n]of F){const t=g(k).value.trim();o[k]=t?num(t):null;if(t&&o[k]==null){g(k).focus();return`‘${o.name}’의 ${n}은 숫자로 적어 주세요.`}}
+    for(const[a,b]of[['lo','hi'],['glo','ghi']])if(o[a]!=null&&o[b]!=null&&o[a]>=o[b]){g(a).focus();return`‘${o.name}’의 하한이 상한보다 작아야 합니다.`}
+    out.push(o)}
+  commit('설정을 저장했습니다',()=>S.items=out)});
+const setForm=()=>{$('sItems').innerHTML=S.items.map(itemRow).join('');openSet()};
+$('sAdd').onclick=()=>{$('sItems').insertAdjacentHTML('beforeend',itemRow({...I(uid(),'','')}));$('sItems').lastElementChild.querySelector('input').focus()};
+$('setBtn').onclick=setForm;$('goalBtn').onclick=()=>{setForm();$('sItems').querySelector(`[data-i="${sel}"] [data-k=glo]`)?.focus()};
+$('addRec').onclick=$('addFirst').onclick=()=>recForm();$('addDose').onclick=()=>doseForm();
+$('items').onclick=e=>{const b=e.target.closest('[data-i]');if(b){sel=b.dataset.i;render();$('items').querySelector('[aria-pressed=true]').focus();if(innerWidth<=820)$('cTitle').scrollIntoView({block:'start'})}};
+$('table').onclick=e=>{const b=e.target.closest('[data-r]');if(b)recForm(b.dataset.r)};
+$('doses').onclick=e=>{const b=e.target.closest('[data-d]');if(b)doseForm(b.dataset.d)};
+$('span').onclick=e=>{const b=e.target.closest('[data-y]');if(b){span=+b.dataset.y;render()}};
+
+/* ---- LLM이 읽은 JSON·CSV 가져오기 ---- */
+const norm=s=>String(s??'').toLowerCase().replace(/[^a-z0-9가-힣]/g,'');
+const ALIAS={glu:['glucose','fastingglucose','glucosefasting','fbs','공복혈당','혈당'],a1c:['hba1c','a1c','당화혈색소'],chol:['totalcholesterol','cholesteroltotal','cholesterol','tc','콜레스테롤','총콜레스테롤'],ldl:['ldl','ldlc','ldlcholesterol','ldl콜레스테롤'],hdl:['hdl','hdlc','hdlcholesterol','hdl콜레스테롤'],trig:['triglyceride','triglycerides','중성지방','중성지방tg','triglyceridetg'],ast:['ast','got','sgot','astgot','astsgot'],alt:['alt','gpt','sgpt','altgpt','altsgpt'],cr:['creatinine','cr','크레아티닌'],hb:['hb','hgb','hemoglobin','혈색소','헤모글로빈'],
+tsh:['tsh','갑상선자극호르몬','thyroidstimulatinghormone'],ft4:['freet4','ft4','t4free','유리t4','유리티록신','freethyroxine'],t3:['t3','totalt3','t3total','tt3','총t3'],
+tg:['tg','thyroglobulin','티로글로불린','갑상선글로불린','thyroglobulintg','tgthyroglobulin'],tgab:['tgab','antitg','antitgab','antitgantibody','tgantibody','antithyroglobulin','antithyroglobulinab','antithyroglobulinantibody','thyroglobulinantibody','thyroglobulinab','tg항체','항티로글로불린항체'],
+ca:['ca','calcium','칼슘','totalcalcium','calciumtotal','총칼슘'],pth:['pth','intactpth','ipth','pthintact','부갑상선호르몬'],p:['p','phosphorus','inorganicphosphorus','phosphorusinorganic','phosphate','ip','인'],
+vitd:['vitamind','vitd','25ohvitamind','25ohvitd','25hydroxyvitamind','vitamind25oh','25ohvitamindtotal','비타민d'],alb:['alb','albumin','알부민']};
+const unorm=u=>String(u??'').toLowerCase().replace(/[µμ]/g,'u').replace(/mcg/g,'ug').replace(/\s/g,'');
+const ufac=u=>{const m=/^(p|n|u|m|k)?(g|iu|u)\/(ml|dl|l)$/.exec(unorm(u));return m&&{k:m[2]=='g'?'g':'iu',f:({p:1e-12,n:1e-9,u:1e-6,m:1e-3,k:1e3}[m[1]]||1)/{ml:1e-3,dl:.1,l:1}[m[3]]}};
+/* 배율을 돌려준다. 환산할 수 없으면 null */
+const conv=(from,to)=>{if(unorm(from)==unorm(to))return 1;const a=ufac(from),b=ufac(to);return a&&b&&a.k==b.k?+(a.f/b.f).toPrecision(6):null};
+const match=(name,unit)=>{const n=norm(name);if(!n)return null;
+  if(n=='tg'&&!unit)return null; /* 중성지방인지 티로글로불린인지 단위로만 구분된다 */
+  if(n=='tg'&&/^(mg\/dl|mmol\/l)$/.test(unorm(unit)))return S.items.find(i=>i.id=='trig')||null;
+  return S.items.find(i=>norm(i.name)==n)||S.items.find(i=>norm(i.name.replace(/\(.*\)/,''))==n)||S.items.find(i=>ALIAS[i.id]?.includes(n))||null};
+const pdate=s=>{const m=/^\s*(\d{4})\s*[-./년]?\s*(\d{1,2})\s*[-./월]?\s*(\d{1,2})(?!\d)/.exec(String(s??''));if(!m)return null;const d=`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;return okDate(d)&&d<=today()?d:null};
+const pval=s=>{let t=String(s??'').trim().replace(/^'/,'').replace('＜','<').replace('＞','>').replace(/^[▲▼*]\s*|\s*(\*|▲|▼|\(?[HL]\)?)$/gi,'');const m=/^(.+?)\s*(미만|초과)$/.exec(t);if(m)t=(m[2]=='미만'?'<':'>')+m[1];return val(t)};
+const csvRows=t=>{const d=(t.split('\n')[0].match(/\t/g)||[]).length?'\t':',',o=[[]];let c='',q=false;
+  for(let i=0;i<t.length;i++){const x=t[i];if(q){if(x=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=x}else if(x=='"'&&!c)q=true;else if(x==d){o.at(-1).push(c.trim());c=''}else if(x=='\n'){o.at(-1).push(c.trim());c='';o.push([])}else if(x!='\r')c+=x}
+  o.at(-1).push(c.trim());return o.filter(r=>r.some(Boolean))};
+const pick=(o,...k)=>{for(const x of k)if(o[x]!=null&&o[x]!=='')return o[x];return null};
+/* 어떤 모양이든 {date,place,note,item,value,unit,low,high} 목록으로 편다 */
+const flatten=text=>{
+  let t=String(text).replace(/^\ufeff/,'').trim();const fence=/```[a-z]*\s*\n([\s\S]*?)```/i.exec(t);if(fence)t=fence[1].trim();
+  if(!t)throw Error('붙여넣은 내용이 없습니다.');
+  const a=t.search(/[[{]/),z=Math.max(t.lastIndexOf('}'),t.lastIndexOf(']'));let j;
+  if(a>=0&&z>a)try{j=JSON.parse(t.slice(a,z+1))}catch{if(a==0)throw Error('JSON 형식이 깨져 있습니다. LLM에게 “올바른 JSON으로 다시”라고 요청해 보세요.')}
+  if(j){
+    if(j.recs&&j.items)throw Error('이것은 백업 파일입니다. 아래 ‘백업 불러오기’를 쓰세요.');
+    const L=Array.isArray(j)?j:Array.isArray(j.results)?j.results:[j],out=[];
+    for(const r of L){if(!r||typeof r!='object')continue;const b={date:pick(r,'date','검사일'),place:pick(r,'place','hospital','병원')||'',note:pick(r,'note','메모')||''};
+      const v=r.values??r.tests??r.items;
+      const one=(x,n)=>out.push({...b,item:n??pick(x,'item','name','항목'),value:pick(x,'value','result','결과'),unit:pick(x,'unit','단위')||'',low:pick(x,'low','ref_low'),high:pick(x,'high','ref_high')});
+      if(Array.isArray(v))v.forEach(x=>x&&one(x));else if(v&&typeof v=='object')for(const k in v)one(v[k]&&typeof v[k]=='object'?v[k]:{value:v[k]},k);else if(pick(r,'item','name','항목'))one(r)}
+    return out}
+  const R=csvRows(t),H=R.shift(),at=(...n)=>H.findIndex(h=>n.includes(h.toLowerCase())),d=at('date','검사일','날짜');
+  if(d<0)throw Error('JSON이나 CSV로 읽지 못했습니다. CSV라면 첫 줄에 date 열이 있어야 합니다.');
+  const pl=at('place','hospital','병원'),no=at('note','메모'),it=at('item','name','항목'),va=at('value','result','결과','수치'),un=at('unit','단위'),lo=at('low','ref_low'),hi=at('high','ref_high'),out=[];
+  if(it>=0&&va>=0)return R.map(r=>({date:r[d],place:r[pl]||'',note:r[no]||'',item:r[it],value:r[va],unit:r[un]||'',low:r[lo],high:r[hi]}));
+  for(const r of R)H.forEach((h,c)=>{if([d,pl,no].includes(c)||/^약 용량/.test(h)||!r[c])return;const m=/^(.*?)\s*\(([^()]*\/[^()]*)\)$/.exec(h);out.push({date:r[d],place:r[pl]||'',note:(r[no]||'').replace(/^'/,''),item:m?m[1]:h,value:r[c],unit:m?m[2]:''})});
+  return out};
+let raw=[],pick2={},plan=[];
+const target=(date,place)=>{const c=S.recs.filter(r=>r.date==date);return c.find(r=>r.place==place)||c.find(r=>!r.place||!place)};
+function analyze(){
+  const seen=new Set(),bad=[];plan=[];const unk=new Map();
+  for(const e of raw){const name=String(e.item??'').trim();if(!name||e.value==null||e.value==='')continue;
+    const date=pdate(e.date);if(!date){bad.push(`${name} ${e.value}: 날짜(${e.date??'없음'})를 읽을 수 없거나 미래입니다`);continue}
+    let i=match(name,e.unit),nw=false;
+    if(!i){const k=norm(name)+'|'+unorm(e.unit);unk.set(k,{name,unit:e.unit});const c=pick2[k];if(!c)continue;if(c=='new'){i={id:'new:'+k,name,unit:String(e.unit)};nw=true}else i=S.items.find(x=>x.id==c)}
+    const v=pval(e.value);if(!v){bad.push(`${kd(date)} ${name}: ‘${e.value}’을 숫자로 읽지 못했습니다`);continue}
+    const f=e.unit&&i.unit?conv(e.unit,i.unit):1;if(f==null){bad.push(`${kd(date)} ${name}: 단위 ${e.unit}을 앱의 ${i.unit}로 바꿀 수 없어 뺐습니다. 설정에서 단위를 맞추거나 직접 적어 주세요`);continue}
+    const place=String(e.place||'').trim(),t=f==1?v.t:v.op+ +(v.n*f).toPrecision(6),old=target(date,place)?.vals[i.id],key=date+'|'+place+'|'+i.id,dup=seen.has(key);seen.add(key);
+    const why=[];if(f!=1)why.push(`${v.t} ${e.unit}에서 환산`);if(!e.unit&&i.unit)why.push('단위 확인 필요');if(old!=null)why.push(old==t?'이미 있음':`기존 값 ${old}`);if(dup)why.push('같은 항목이 두 번 있음');
+    const g=x=>{const n=num(x);return n==null?null:+(n*f).toPrecision(6)};
+    plan.push({date,place,note:String(e.note||'').trim(),i,nw,t,on:old==null&&!dup,why:why.join(' · '),lo:g(e.low),hi:g(e.high)})}
+  plan.sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+  const rg=ranges();
+  $('pv').innerHTML=(unk.size?`<div class="item"><b>앱에 없는 항목</b>${[...unk].map(([k,u])=>`<label class="map"><span>${esc(u.name)} ${esc(u.unit)}</span><select data-m="${esc(k)}"><option value="">가져오지 않음</option><option value="new"${pick2[k]=='new'?' selected':''}>새 항목으로 추가</option>${S.items.map(i=>`<option value="${esc(i.id)}"${pick2[k]==i.id?' selected':''}>${esc(i.name)}</option>`).join('')}</select></label>`).join('')}</div>`:'')
+   +(bad.length?`<div class="warn">${bad.map(b=>`<p>${esc(b)}</p>`).join('')}</div>`:'')
+   +plan.map((p,n)=>{const h=n&&plan[n-1].date==p.date&&plan[n-1].place==p.place?'':`<h3>${kd(p.date)} <span class="sub">${esc(p.place)}</span></h3>`;return`${h}<div class="pv"><input type="checkbox" id="pc-${n}" ${p.on?'checked':''}><label for="pc-${n}">${esc(p.i.name)}${p.why?`<br><small>${esc(p.why)}</small>`:''}</label><input id="pt-${n}" aria-label="${esc(p.i.name)} 값" value="${esc(p.t)}" autocomplete="off"><em>${esc(p.i.unit)}</em></div>`}).join('')
+   +(rg.length?`<label class="chk"><input type="checkbox" id="pr"><span>검사지의 참고범위로 설정도 바꾸기<br><small>${rg.map(r=>`${esc(r.i.name)} ${rng(r)}`).join(', ')}</small></span></label>`:'');
+  $('pvHelp').hidden=!plan.length;$('impGo').textContent=plan.length?'고른 결과 저장':'내용 확인';
+}
+/* 가장 최근 검사지의 범위가 지금 설정과 다른 것만 */
+const ranges=()=>{const o=new Map();for(const p of plan)if(!o.has(p.i.id)&&(p.lo!=null||p.hi!=null)&&!(p.lo!=null&&p.hi!=null&&p.lo>=p.hi))o.set(p.i.id,p);return[...o.values()].filter(p=>p.nw||p.lo!=p.i.lo||p.hi!=p.i.hi)};
+const read=()=>{raw=flatten($('impText').value);analyze();if(!plan.length&&!$('pv').innerHTML)throw Error('검사 결과를 찾지 못했습니다.');if(plan.length)$('pvHelp').scrollIntoView({block:'start'})};
+const openImp=setup('impDlg',()=>{
+  if(!plan.length){try{read()}catch(e){return e.message}return plan.length?'아직 저장 전입니다. 검사지와 비교한 뒤 저장해 주세요.':'가져올 수 있는 결과가 없습니다.'}
+  const go=[];for(const[n,p]of plan.entries()){if(!$('pc-'+n).checked)continue;const v=pval($('pt-'+n).value);if(!v){$('pt-'+n).focus();return`‘${p.i.name}’ 값은 숫자로 적어 주세요.`}go.push({...p,t:v.t})}
+  if(!go.length)return'저장할 결과를 하나 이상 골라 주세요.';
+  const rg=$('pr')?.checked?ranges():[];
+  commit(`결과 ${go.length}개를 저장했습니다`,()=>{const ids={};
+    for(const p of go){if(p.nw&&!ids[p.i.id]){const x=I(uid(),p.i.name,p.i.unit);S.items.push(x);ids[p.i.id]=x.id}
+      const id=ids[p.i.id]||p.i.id;let r=target(p.date,p.place);if(!r)S.recs.push(r={id:uid(),date:p.date,place:p.place,note:p.note,vals:{}});r.place||=p.place;r.note||=p.note;r.vals[id]=p.t}
+    for(const p of rg){const i=S.items.find(i=>i.id==(ids[p.i.id]||p.i.id));if(i){i.lo=p.lo;i.hi=p.hi}}});
+  navigator.storage?.persist?.().catch(()=>{});
+});
+const reset=()=>{raw=[];plan=[];pick2={};$('pv').innerHTML='';$('pvHelp').hidden=true;$('impGo').textContent='내용 확인'};
+const impForm=()=>{$('impText').value='';reset();$('prompt').value=promptText();openImp()};
+$('impText').oninput=reset;
+$('pv').onchange=e=>{const k=e.target.dataset.m;if(k!=null){const kp=p=>[p.date,p.place,p.i.id].join('|'),was=new Map(plan.map((p,n)=>[kp(p),[$('pt-'+n).value,$('pc-'+n).checked,p.t]]));pick2[k]=e.target.value;analyze();plan.forEach((p,n)=>{const w=was.get(kp(p));if(w&&w[2]==p.t){$('pt-'+n).value=w[0];$('pc-'+n).checked=w[1]}})}};
+$('impFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;reset();$('impText').value=await f.text();const w=$('impDlg').querySelector('.warn[role]');w.textContent='';try{read()}catch(x){w.textContent=x.message}};
+const promptText=()=>`첨부한 혈액검사 결과 이미지를 읽어서 아래 JSON 형식으로만 답해 줘. 설명은 붙이지 마.
+
+{"results":[{"date":"YYYY-MM-DD","place":"병원 이름","values":[{"item":"공복혈당","value":"92","unit":"mg/dL","low":"70","high":"99"}]}]}
+
+규칙
+- date는 채혈일이나 검사일. 보고일이나 출력일은 쓰지 마. 날짜가 여러 개면 results에 날짜별로 나눠 줘. 날짜가 안 보이면 null.
+- value는 검사지에 적힌 그대로 문자열로. "<0.04" 같은 부등호와 소수점 자리를 유지해. H, L 표시는 빼.
+- unit, low, high도 검사지에 적힌 그대로. 단위를 환산하지 마. 안 보이면 null.
+- 흐리거나 확실하지 않은 숫자는 추측하지 말고 value를 null로.
+- item 이름은 아래 항목에 해당하면 이 이름으로 적어: ${S.items.filter(i=>!i.hide).map(i=>i.name).join(', ')}
+- Free T3와 T3, 이온화 칼슘과 칼슘은 서로 다른 항목이야. TG라고만 적혀 있으면 단위가 mg/dL일 때는 중성지방, ng/mL일 때는 Tg (티로글로불린)이야.
+- 위 목록에 없는 항목은 빼 줘.
+- 이름, 생년월일, 환자번호는 적지 마.`;
+$('copy').onclick=async()=>{const t=$('prompt');let ok=false;try{await navigator.clipboard.writeText(t.value);ok=true}catch{t.closest('details').open=true;t.focus();t.select();try{ok=document.execCommand('copy')}catch{}}$('copy').textContent=ok?'복사했습니다':'아래 글을 길게 눌러 복사하세요';setTimeout(()=>$('copy').textContent='LLM용 프롬프트 복사',4000)};
+$('addImp').onclick=$('addImp2').onclick=impForm;
+
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
+const app=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+$('iosBar').hidden=!ios||app;
+if(location.protocol=='https:'||location.hostname=='localhost')navigator.serviceWorker?.register('sw.js').catch(()=>{});
+
+/* 아이폰은 공유 시트로 '파일에 저장', 나머지는 내려받기 */
+const down=async(name,text,type)=>{const f=new File([text],name,{type});if(ios&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return true}catch(e){if(e.name=='AbortError')return false}}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3);return true};
+$('exp').onclick=async()=>{if(await down(`피검사기록-백업-${today()}.json`,JSON.stringify({...S,backup:today()},null,1),'application/json')){S.backup=today();save();render()}};
+$('csv').onclick=()=>{const q=s=>{s=String(s??'');if(/^[=+\-@]/.test(s))s="'"+s;return`"${s.replaceAll('"','""')}"`},it=S.items.filter(i=>S.recs.some(r=>r.vals[i.id]));
+  down(`피검사기록-${today()}.csv`,'\ufeff'+[['검사일',...it.map(i=>`${i.name} (${i.unit})`),'약 용량 (mcg)','병원','메모'],...recs().map(r=>[r.date,...it.map(i=>r.vals[i.id]),doseAt(r.date)?.mcg,r.place,r.note])].map(r=>r.map(q).join(',')).join('\r\n'),'text/csv')};
+$('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=clean(JSON.parse(await f.text()));if(demo){demo=false;load()}commit(`백업에서 검사 ${o.recs.length}건을 불러와 기존 기록을 바꿨습니다`,()=>S=o)}catch{toast('이 파일은 불러올 수 없습니다. 이 페이지에서 저장한 백업 파일인지 확인해 주세요.')}};
+$('print').onclick=()=>print();addEventListener('beforeprint',draw);addEventListener('afterprint',draw);
+$('demo').onclick=()=>{demo=true;S=fresh();const ago=n=>{const d=new Date(ms(today())-n*DAY);return d.toISOString().slice(0,10)};
+  S.items.find(i=>i.id=='ldl').ghi=100;
+  S.recs=[[700,'108','5.9','162','48','31','18','건강검진'],[520,'104','5.8','141','50','28','22',''],[380,'99','5.7','112','52','30','27','약 복용 시작 후'],[200,'95','5.5','96','55','24','34',''],[25,'92','5.4','88','57','22','38','컨디션 좋음']].map(([d,glu,a1c,ldl,hdl,alt,vitd,note],i)=>({id:'s'+i,date:ago(d),place:'예시병원',note,vals:{glu,a1c,ldl,hdl,alt,vitd}}));
+  S.doses=[[500,25],[210,50]].map(([d,m],i)=>({id:'d'+i,date:ago(d),mcg:m,note:'비타민 D'}));S.next={date:ago(-155),note:'금식 8시간'};sel='ldl';render()};
+$('demoEnd').onclick=()=>{demo=false;load();$('toast').hidden=true;render()};
+addEventListener('storage',e=>{if(e.key==KEY&&!demo){load();render()}});
+load();render();
+}
+</script>
+</body>
+</html>
