@@ -98,6 +98,7 @@ footer .bar{justify-content:flex-start;margin-block:12px}
   <div><h1>피검사 기록</h1><button class="link" id="nextBtn"></button></div>
   <div class="acts"><button class="pri" id="addImp">캡처 결과 가져오기</button><button id="addRec">직접 입력</button></div>
 </div></header>
+<div class="note" id="newBar" role="status" hidden><div class="wrap bar"><span>앱 새 버전이 준비됐습니다. 기록은 그대로 남습니다.</span><button id="newGo">새 버전 열기</button></div></div>
 <div class="note" id="iosBar" hidden><div class="wrap">기록을 넣기 전에 Safari의 공유 버튼에서 ‘홈 화면에 추가’를 누르고, 그 아이콘으로 열어 주세요. Safari와 홈 화면 앱은 기록이 따로 저장되고, Safari에만 두면 오래 안 열었을 때 지워질 수 있습니다.</div></div>
 <div class="note" id="demoBar" hidden><div class="wrap bar"><span>예시 데이터를 보는 중입니다. 여기서 바꾼 내용은 저장되지 않습니다.</span><button id="demoEnd">예시 끝내기</button></div></div>
 <div class="note warn" id="err" role="alert" hidden><div class="wrap"></div></div>
@@ -337,7 +338,7 @@ tsh:['tsh','갑상선자극호르몬','thyroidstimulatinghormone'],ft4:['freet4'
 tg:['tg','thyroglobulin','티로글로불린','갑상선글로불린','thyroglobulintg','tgthyroglobulin'],tgab:['tgab','antitg','antitgab','antitgantibody','tgantibody','antithyroglobulin','antithyroglobulinab','antithyroglobulinantibody','thyroglobulinantibody','thyroglobulinab','tg항체','항티로글로불린항체'],
 ca:['ca','calcium','칼슘','totalcalcium','calciumtotal','총칼슘'],pth:['pth','intactpth','ipth','pthintact','부갑상선호르몬'],p:['p','phosphorus','inorganicphosphorus','phosphorusinorganic','phosphate','ip','인'],
 vitd:['vitamind','vitd','25ohvitamind','25ohvitd','25hydroxyvitamind','vitamind25oh','25ohvitamindtotal','비타민d'],alb:['alb','albumin','알부민']};
-const unorm=u=>String(u??'').toLowerCase().replace(/[µμ]/g,'u').replace(/mcg/g,'ug').replace(/\s/g,'');
+const unorm=u=>String(u??'').toLowerCase().replace(/[µμ]/g,'u').replace(/\s/g,'').replace(/^mc(?=g|[il1|]?u)/,'u').replace(/[l1|]u(?=\/)/,'iu');
 const ufac=u=>{const m=/^(p|n|u|m|k)?(g|iu|u)\/(ml|dl|l)$/.exec(unorm(u));return m&&{k:m[2]=='g'?'g':'iu',f:({p:1e-12,n:1e-9,u:1e-6,m:1e-3,k:1e3}[m[1]]||1)/{ml:1e-3,dl:.1,l:1}[m[3]]}};
 /* 배율을 돌려준다. 환산할 수 없으면 null */
 const conv=(from,to)=>{if(unorm(from)==unorm(to))return 1;const a=ufac(from),b=ufac(to);return a&&b&&a.k==b.k?+(a.f/b.f).toPrecision(6):null};
@@ -374,13 +375,16 @@ const flatten=text=>{
 let raw=[],pick2={},plan=[];
 const target=(date,place)=>{const c=S.recs.filter(r=>r.date==date);return c.find(r=>r.place==place)||c.find(r=>!r.place||!place)};
 function analyze(){
-  const seen=new Set(),bad=[];plan=[];const unk=new Map();
+  const seen=new Set(),bad=[],same=new Map();plan=[];const unk=new Map();
   for(const e of raw){const name=String(e.item??'').trim();if(!name||e.value==null||e.value==='')continue;
     const date=pdate(e.date);if(!date){bad.push(`${name} ${e.value}: 날짜(${e.date??'없음'})를 읽을 수 없거나 미래입니다`);continue}
     let i=match(name,e.unit),nw=false;
     if(!i){const k=norm(name)+'|'+unorm(e.unit);unk.set(k,{name,unit:e.unit});const c=pick2[k];if(!c)continue;if(c=='new'){i={id:'new:'+k,name,unit:String(e.unit)};nw=true}else i=S.items.find(x=>x.id==c)}
     const v=pval(e.value);if(!v){bad.push(`${kd(date)} ${name}: ‘${e.value}’을 숫자로 읽지 못했습니다`);continue}
-    const f=e.unit&&i.unit?conv(e.unit,i.unit):1;if(f==null){bad.push(`${kd(date)} ${name}: 단위 ${e.unit}을 앱의 ${i.unit}로 바꿀 수 없어 뺐습니다. 설정에서 단위를 맞추거나 직접 적어 주세요`);continue}
+    const uk='u|'+unorm(e.unit)+'|'+unorm(i.unit);let f=e.unit&&i.unit?conv(e.unit,i.unit):1;
+    /* 앱이 모르는 표기만 사용자가 같은 단위라고 정할 수 있다. 몰 단위는 수치가 달라 제외 */
+    if(f==null&&!ufac(e.unit)&&!/mol/.test(unorm(e.unit))){same.set(uk,[e.unit,i.unit,name]);if(!pick2[uk])continue;f=1}
+    if(f==null){bad.push(`${kd(date)} ${name}: 단위 ${e.unit}을 앱의 ${i.unit}로 바꿀 수 없어 뺐습니다. 설정에서 단위를 맞추거나 직접 적어 주세요`);continue}
     const place=String(e.place||'').trim(),t=f==1?v.t:v.op+ +(v.n*f).toPrecision(6),old=target(date,place)?.vals[i.id],key=date+'|'+place+'|'+i.id,dup=seen.has(key);seen.add(key);
     const why=[];if(f!=1)why.push(`${v.t} ${e.unit}에서 환산`);if(!e.unit&&i.unit)why.push('단위 확인 필요');if(old!=null)why.push(old==t?'이미 있음':`기존 값 ${old}`);if(dup)why.push('같은 항목이 두 번 있음');
     const g=x=>{const n=num(x);return n==null?null:+(n*f).toPrecision(6)};
@@ -388,6 +392,7 @@ function analyze(){
   plan.sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
   const rg=ranges();
   $('pv').innerHTML=(unk.size?`<div class="item"><b>앱에 없는 항목</b>${[...unk].map(([k,u])=>`<label class="map"><span>${esc(u.name)} ${esc(u.unit)}</span><select data-m="${esc(k)}"><option value="">가져오지 않음</option><option value="new"${pick2[k]=='new'?' selected':''}>새 항목으로 추가</option>${S.items.map(i=>`<option value="${esc(i.id)}"${pick2[k]==i.id?' selected':''}>${esc(i.name)}</option>`).join('')}</select></label>`).join('')}</div>`:'')
+   +[...same].map(([k,[a,b,n]])=>`<label class="chk"><input type="checkbox" data-m="${esc(k)}" ${pick2[k]?'checked':''}><span>${esc(n)}: 검사지 단위 ‘${esc(a)}’을 ${esc(b)}와 같은 것으로 보고 숫자 그대로 가져오기<br><small>검사지에서 단위를 확인한 뒤 고르세요. 고르지 않으면 빠집니다.</small></span></label>`).join('')
    +(bad.length?`<div class="warn">${bad.map(b=>`<p>${esc(b)}</p>`).join('')}</div>`:'')
    +plan.map((p,n)=>{const h=n&&plan[n-1].date==p.date&&plan[n-1].place==p.place?'':`<h3>${kd(p.date)} <span class="sub">${esc(p.place)}</span></h3>`;return`${h}<div class="pv"><input type="checkbox" id="pc-${n}" ${p.on?'checked':''}><label for="pc-${n}">${esc(p.i.name)}${p.why?`<br><small>${esc(p.why)}</small>`:''}</label><input id="pt-${n}" aria-label="${esc(p.i.name)} 값" value="${esc(p.t)}" autocomplete="off"><em>${esc(p.i.unit)}</em></div>`}).join('')
    +(rg.length?`<label class="chk"><input type="checkbox" id="pr"><span>검사지의 참고범위로 설정도 바꾸기<br><small>${rg.map(r=>`${esc(r.i.name)} ${rng(r)}`).join(', ')}</small></span></label>`:'');
@@ -405,13 +410,14 @@ const openImp=setup('impDlg',()=>{
     for(const p of go){if(p.nw&&!ids[p.i.id]){const x=I(uid(),p.i.name,p.i.unit);S.items.push(x);ids[p.i.id]=x.id}
       const id=ids[p.i.id]||p.i.id;let r=target(p.date,p.place);if(!r)S.recs.push(r={id:uid(),date:p.date,place:p.place,note:p.note,vals:{}});r.place||=p.place;r.note||=p.note;r.vals[id]=p.t}
     for(const p of rg){const i=S.items.find(i=>i.id==(ids[p.i.id]||p.i.id));if(i){i.lo=p.lo;i.hi=p.hi}}});
-  navigator.storage?.persist?.().catch(()=>{});
+  draft('');navigator.storage?.persist?.().catch(()=>{});
 });
 const reset=()=>{raw=[];plan=[];pick2={};$('pv').innerHTML='';$('pvHelp').hidden=true;$('impGo').textContent='내용 확인'};
-const impForm=()=>{$('impText').value='';reset();$('prompt').value=promptText();openImp()};
-$('impText').oninput=reset;
-$('pv').onchange=e=>{const k=e.target.dataset.m;if(k!=null){const kp=p=>[p.date,p.place,p.i.id].join('|'),was=new Map(plan.map((p,n)=>[kp(p),[$('pt-'+n).value,$('pc-'+n).checked,p.t]]));pick2[k]=e.target.value;analyze();plan.forEach((p,n)=>{const w=was.get(kp(p));if(w&&w[2]==p.t){$('pt-'+n).value=w[0];$('pc-'+n).checked=w[1]}})}};
-$('impFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;reset();$('impText').value=await f.text();const w=$('impDlg').querySelector('.warn[role]');w.textContent='';try{read()}catch(x){w.textContent=x.message}};
+const DRAFT=KEY+'-draft',draft=t=>{if(demo||blocked)return;try{t?localStorage.setItem(DRAFT,t):localStorage.removeItem(DRAFT)}catch{}};
+const impForm=()=>{let d='';try{if(!demo)d=localStorage.getItem(DRAFT)||''}catch{}$('impText').value=d;reset();$('prompt').value=promptText();openImp()};
+$('impText').oninput=()=>{reset();draft($('impText').value)};$('impDlg').querySelector('.no').addEventListener('click',()=>draft(''));
+$('pv').onchange=e=>{const k=e.target.dataset.m;if(k!=null){const kp=p=>[p.date,p.place,p.i.id].join('|'),was=new Map(plan.map((p,n)=>[kp(p),[$('pt-'+n).value,$('pc-'+n).checked,p.t]]));pick2[k]=e.target.type=='checkbox'?e.target.checked:e.target.value;analyze();plan.forEach((p,n)=>{const w=was.get(kp(p));if(w&&w[2]==p.t){$('pt-'+n).value=w[0];$('pc-'+n).checked=w[1]}})}};
+$('impFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;reset();$('impText').value=await f.text();draft($('impText').value);const w=$('impDlg').querySelector('.warn[role]');w.textContent='';try{read()}catch(x){w.textContent=x.message}};
 const promptText=()=>`첨부한 혈액검사 결과 이미지를 읽어서 아래 JSON 형식으로만 답해 줘. 설명은 붙이지 마.
 
 {"results":[{"date":"YYYY-MM-DD","place":"병원 이름","values":[{"item":"공복혈당","value":"92","unit":"mg/dL","low":"70","high":"99"}]}]}
@@ -419,7 +425,7 @@ const promptText=()=>`첨부한 혈액검사 결과 이미지를 읽어서 아�
 규칙
 - date는 채혈일이나 검사일. 보고일이나 출력일은 쓰지 마. 날짜가 여러 개면 results에 날짜별로 나눠 줘. 날짜가 안 보이면 null.
 - value는 검사지에 적힌 그대로 문자열로. "<0.04" 같은 부등호와 소수점 자리를 유지해. H, L 표시는 빼.
-- unit, low, high도 검사지에 적힌 그대로. 단위를 환산하지 마. 안 보이면 null.
+- unit, low, high도 검사지에 적힌 그대로. 단위를 환산하지 마. IU의 I는 대문자 아이야(mcIU/mL, mIU/L). 안 보이면 null.
 - 흐리거나 확실하지 않은 숫자는 추측하지 말고 value를 null로.
 - item 이름은 아래 항목에 해당하면 이 이름으로 적어: ${S.items.filter(i=>!i.hide).map(i=>i.name).join(', ')}
 - Free T3와 T3, 이온화 칼슘과 칼슘은 서로 다른 항목이야. TG라고만 적혀 있으면 단위가 mg/dL일 때는 중성지방, ng/mL일 때는 Tg (티로글로불린)이야.
@@ -431,7 +437,9 @@ $('addImp').onclick=$('addImp2').onclick=impForm;
 const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
 const app=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
 $('iosBar').hidden=!ios||app;
-if(location.protocol=='https:'||location.hostname=='localhost')navigator.serviceWorker?.register('sw.js').catch(()=>{});
+if(location.protocol=='https:'||location.hostname=='localhost'){const w=navigator.serviceWorker,ask=()=>w.controller?.postMessage('check');
+  if(w){w.onmessage=e=>{if(e.data=='new')$('newBar').hidden=false};w.register('sw.js').then(ask).catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)ask()})}}
+$('newGo').onclick=()=>location.reload();
 
 /* 아이폰은 공유 시트로 '파일에 저장', 나머지는 내려받기 */
 const down=async(name,text,type)=>{const f=new File([text],name,{type});if(ios&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return true}catch(e){if(e.name=='AbortError')return false}}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3);return true};
