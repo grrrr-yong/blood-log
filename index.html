@@ -42,7 +42,9 @@ header{background:var(--sky)}header .wrap{display:flex;align-items:center;gap:10
 #chart{width:100%;height:200px;display:block;touch-action:pan-y;margin-top:6px}#chart:focus-visible{border-radius:16px}
 #chart text{font-size:13px;fill:var(--sub)}
 .card{border-top:1px solid var(--line);padding:10px 0;margin-top:10px}
-#items{display:grid}
+#keep,#others{display:grid}
+#star{background:none;width:44px;padding:0;flex:none;margin-right:auto}#star svg{fill:none;stroke:var(--sub);stroke-width:1.8;stroke-linejoin:round}#star[aria-pressed=true] svg{fill:var(--ink);stroke:var(--ink)}header #cTitle{flex:0 1 auto}
+.fold>summary,#rest>summary{display:flex;align-items:center;gap:12px;min-height:46px;padding:4px 12px;color:var(--sub);font-size:15px}.fold>summary{padding-inline:0}.fold>summary:after,#rest>summary:after{content:'';width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 4px 0 auto}#rest>summary b{margin-left:auto;font-size:14px}#rest>summary:has(b:not(:empty)):after{margin-left:0}.fold[open]>summary:after,#rest[open]>summary:after{transform:rotate(-135deg);margin-top:4px}.fold>div{display:grid;gap:10px;padding-top:6px}
 #items button{display:grid;grid-template-columns:minmax(0,1fr) 64px 76px;gap:10px;align-items:center;text-align:left;background:none;padding:4px 12px;min-height:46px;position:relative}
 #items [aria-pressed=true]{background:var(--soft);font-weight:700}
 #items .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#items .vl{text-align:right;font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}#items i{font-style:normal;font-size:11px}#items .sp{width:64px;height:28px}
@@ -87,6 +89,7 @@ label>span,.lab{display:block;font-size:14px;color:var(--sub);margin-bottom:3px}
 <div class="note warn" id="err" role="alert" hidden><div class="wrap"></div></div>
 <header><div class="wrap">
   <h1 id="app">피검사 기록</h1><h2 id="cTitle" hidden></h2>
+  <button id="star" hidden><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></button>
   <button class="ic pri" id="navAdd" aria-label="검사 결과 추가"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
   <button class="ic" id="gear" aria-label="설정"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
 </div></header>
@@ -100,7 +103,7 @@ label>span,.lab{display:block;font-size:14px;color:var(--sub);margin-bottom:3px}
     <div id="hero" aria-live="polite"><div><span id="hTag"></span><br><b id="hVal"></b><span id="hUnit"></span></div><div id="hDate"></div></div>
     <div class="plot"><svg id="chart" role="img" tabindex="0"></svg><button id="zoomOut" hidden>전체 보기</button></div><p class="sub" id="cSub"></p>
   </div></section>
-  <div class="wrap"><div class="card" id="items" aria-label="항목별 최근 결과"></div>
+  <div class="wrap"><div class="card" id="items" aria-label="항목별 최근 결과"><div id="keep"></div><details id="rest"><summary><span id="restN"></span><b class="off" id="restOff"></b></summary><div id="others"></div></details></div>
   <div class="card" id="cards" aria-label="날짜별 기록"></div><div id="table"></div></div>
 </main>
 
@@ -172,7 +175,7 @@ const fresh=()=>({v:1,items:[I('glu','공복혈당','mg/dL',70,99),I('a1c','당�
 const clean=o=>{
   if(!o||typeof o!='object'||!Array.isArray(o.items)||!Array.isArray(o.recs))throw Error('형식이 다름');
   const str=x=>typeof x=='string'?x:'', n=x=>typeof x=='number'&&isFinite(x)?x:null, id=x=>typeof x=='string'&&/^[\w-]{1,40}$/.test(x)?x:uid();
-  const items=o.items.map(i=>({id:id(i.id),name:str(i.name)||'이름 없음',unit:str(i.unit),lo:n(i.lo),hi:n(i.hi),glo:n(i.glo),ghi:n(i.ghi),hide:!!i.hide}));
+  const items=o.items.map(i=>({id:id(i.id),name:str(i.name)||'이름 없음',unit:str(i.unit),lo:n(i.lo),hi:n(i.hi),glo:n(i.glo),ghi:n(i.ghi),hide:!!i.hide,...(typeof i.pin=='boolean'&&{pin:i.pin})}));
   for(const d of fresh().items)if(!items.some(i=>i.id==d.id))items.push(d);
   const recs=o.recs.map(r=>{if(!okDate(r.date))throw Error('날짜 오류');const vals={};for(const i of items){const v=val(r.vals?.[i.id]);if(v)vals[i.id]=v.t}return{id:id(r.id),date:r.date,place:str(r.place),note:str(r.note),vals}});
   const doses=(o.doses||[]).filter(d=>okDate(d.date)&&n(d.mcg)!=null).map(d=>({id:id(d.id),date:d.date,mcg:d.mcg,note:str(d.note)}));
@@ -207,8 +210,11 @@ const events=()=>[...S.events].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
 /* 그 날짜 직전의 기준선에서 며칠 지났는지 */
 const since=d=>{const e=events().filter(e=>e.date<=d).pop();if(!e)return'';const n=Math.round((ms(d)-ms(e.date))/DAY);return n?`${e.name} 후 ${n}일`:`${e.name} 당일`};
 const times=id=>S.recs.filter(r=>r.vals[id]).length;
-/* 자주 검사한 항목이 먼저 */
-const used=()=>S.items.filter(i=>!i.hide&&times(i.id)).sort((a,b)=>times(b.id)-times(a.id));
+/* 계속 볼 항목인지: 직접 정한 것(pin)이 먼저, 없으면 두 번 이상 검사한 항목. 아직 두 번 검사한 항목이 없으면 검사한 것 모두 */
+const keeper=()=>{const m=Math.min(2,Math.max(0,...S.items.filter(i=>!i.hide).map(i=>times(i.id))));return i=>i.pin??times(i.id)>=m};
+/* 계속 볼 항목, 그다음 자주 검사한 항목 순서 */
+const order=L=>{const k=keeper();return L.sort((a,b)=>k(b)-k(a)||times(b.id)-times(a.id))};
+const used=()=>order(S.items.filter(i=>!i.hide&&times(i.id)));
 
 const spark=(s,j)=>{const lg=Math.min(...s.map(p=>p.n))>0&&Math.max(...s.map(p=>p.n))/Math.min(...s.map(p=>p.n))>=40,f=s.map(p=>lg?Math.log(p.n):p.n),a=Math.min(...f),z=Math.max(...f),x0=s[0].x,x1=s.at(-1).x;
   const P=s.map((p,k)=>[x1>x0?5+(p.x-x0)/(x1-x0)*66:71,z>a?29-(f[k]-a)/(z-a)*24:17]),e=P.at(-1);
@@ -226,8 +232,11 @@ function render(){
   $('nextTxt').textContent=n?`${kd(n.date)} · ${left>0?`${left}일 남음`:left==0?'오늘':`${-left}일 지남`}`:'';
   $('bk').textContent=S.backup?kd(S.backup):'아직 없음';
   if(!u.some(i=>i.id==sel)&&u.length)sel=u[0].id;
-  $('items').innerHTML=u.map(i=>{const s=series(i.id),v=s.at(-1),l=lim(i),j=judge(v,l);
-    return `<button aria-pressed="${i.id==sel}" data-i="${esc(i.id)}"><span class="nm">${esc(short(i.name))}</span>${spark(s,j)}<b class="vl ${j?'off':''}"><i aria-hidden="true">${arrow(j)}</i>${esc(v.t)}</b><span class="sr">${state(j,l)}</span></button>`}).join('');
+  const kp=keeper(),line=i=>{const s=series(i.id),v=s.at(-1),l=lim(i),j=judge(v,l);
+    return `<button aria-pressed="${i.id==sel}" data-i="${esc(i.id)}"><span class="nm">${esc(short(i.name))}</span>${spark(s,j)}<b class="vl ${j?'off':''}"><i aria-hidden="true">${arrow(j)}</i>${esc(v.t)}</b><span class="sr">${state(j,l)}</span></button>`},others=u.filter(i=>!kp(i)),bad=others.filter(i=>judge(series(i.id).at(-1),lim(i))).length;
+  $('keep').innerHTML=u.filter(kp).map(line).join('');$('others').innerHTML=others.map(line).join('');$('rest').hidden=!others.length;if(others.length==u.length)$('rest').open=true;
+  $('restN').textContent=`그 외 ${others.length}개`;$('restOff').textContent=bad?`범위 밖 ${bad}`:'';
+  const cur=u.find(i=>i.id==sel),on=!!cur&&kp(cur);$('star').hidden=!cur;$('star').setAttribute('aria-pressed',on);$('star').setAttribute('aria-label','계속 보기');
   const opened=new Set([...$('cards').querySelectorAll('details[open]')].map(d=>d.dataset.k));
   const rr=recs().reverse(),mark=(hi,lo)=>events().reverse().filter(e=>(!hi||e.date<=hi)&&(!lo||e.date>lo)).map(e=>`<p class="evp">${esc(e.name)} ${kd(e.date)}</p>`).join('');
   $('cards').innerHTML=mark('',rr[0]?.date)+rr.map((r,n)=>{const L=S.items.filter(i=>r.vals[i.id]).map(i=>{const v=val(r.vals[i.id]);return{i,v,j:judge(v,lim(i))}}),o=L.filter(x=>x.j);
@@ -316,7 +325,7 @@ const openRec=setup('recDlg',()=>{
   const date=$('rDate').value;if(!okDate(date))return'검사일을 골라 주세요.';if(date>today())return'검사일이 오늘보다 뒤입니다.';
   const old=S.recs.find(r=>r.id==edit),vals={...old?.vals};
   for(const el of $('rVals').querySelectorAll('input')){const id=el.dataset.i,op=$('op-'+id).value,t=el.value.trim();if(!t){delete vals[id];continue}
-    const v=val(/^[<>]/.test(t)?t:op+t);if(!v){el.focus();return`‘${el.dataset.n}’ 값은 숫자로 적어 주세요.`}vals[id]=v.t}
+    const v=val(/^[<>]/.test(t)?t:op+t);if(!v){const f=el.closest('details');if(f)f.open=true;el.focus();return`‘${el.dataset.n}’ 값은 숫자로 적어 주세요.`}vals[id]=v.t}
   if(!Object.keys(vals).length)return'결과를 하나 이상 적어 주세요.';
   const o={id:edit||uid(),date,place:$('rPlace').value.trim(),note:$('rNote').value.trim(),vals};
   commit('검사 결과를 저장했습니다',()=>put(S.recs,o));navigator.storage?.persist?.().catch(()=>{});
@@ -324,7 +333,8 @@ const openRec=setup('recDlg',()=>{
 const recForm=id=>{const r=S.recs.find(x=>x.id==id);edit=r?.id||null;$('recH').textContent=r?'검사 결과 고치기':'검사 결과 추가';
   $('rDate').value=r?.date||today();$('rDate').max=today();$('rPlace').value=r?r.place:recs().at(-1)?.place||'';$('rNote').value=r?.note||'';
   $('places').innerHTML=[...new Set(S.recs.map(x=>x.place).filter(Boolean))].map(p=>`<option value="${esc(p)}">`).join('');
-  $('rVals').innerHTML=S.items.filter(i=>!i.hide||r?.vals[i.id]).sort((a,b)=>times(b.id)-times(a.id)).map(i=>{const v=val(r?.vals[i.id]),k=esc(i.id);return`<div class="row"><label for="v-${k}">${esc(i.name)}<small>${esc(i.unit)}</small></label><select id="op-${k}" aria-label="${esc(i.name)} 값 종류">${[['','='],['<','<'],['>','>']].map(([a,b])=>`<option value="${esc(a)}"${v?.op==a?' selected':''}>${esc(b)}</option>`).join('')}</select><input id="v-${k}" data-i="${k}" data-n="${esc(i.name)}" inputmode="decimal" autocomplete="off" value="${esc(v?v.t.slice(v.op.length):'')}"></div>`}).join('');
+  const kp=keeper(),all=order(S.items.filter(i=>!i.hide||r?.vals[i.id])),top=i=>!!r?.vals[i.id]||kp(i)&&!i.hide,row=i=>{const v=val(r?.vals[i.id]),k=esc(i.id);return`<div class="row"><label for="v-${k}">${esc(i.name)}<small>${esc(i.unit)}</small></label><select id="op-${k}" aria-label="${esc(i.name)} 값 종류">${[['','='],['<','<'],['>','>']].map(([a,b])=>`<option value="${esc(a)}"${v?.op==a?' selected':''}>${esc(b)}</option>`).join('')}</select><input id="v-${k}" data-i="${k}" data-n="${esc(i.name)}" inputmode="decimal" autocomplete="off" value="${esc(v?v.t.slice(v.op.length):'')}"></div>`},more=all.filter(i=>!top(i));
+  $('rVals').innerHTML=all.filter(top).map(row).join('')+(more.length?`<details class="fold"${more.length==all.length?' open':''}><summary>다른 항목 ${more.length}개</summary><div>${more.map(row).join('')}</div></details>`:'');
   openRec(!!r)};
 const openEv=setup('evDlg',()=>{const date=$('eDate').value,name=$('eName').value.trim();if(!okDate(date))return'날짜를 골라 주세요.';if(!name)return'이름을 적어 주세요.';
   const o={id:edit||uid(),date,name};commit('기준선을 저장했습니다',()=>put(S.events,o))},()=>commit('기준선을 지웠습니다',()=>S.events=S.events.filter(e=>e.id!=edit)));
@@ -336,7 +346,7 @@ $('nextBtn').onclick=()=>{$('nDate').value=S.next?.date||'';$('nNote').value=S.n
 const F=[['lo','정상 최저'],['hi','정상 최고'],['glo','목표 최저'],['ghi','목표 최고']];
 const itemRow=i=>`<fieldset class="item" data-i="${esc(i.id)}" style="margin:0"><div class="two"><label><span>항목</span><input data-k="name" value="${esc(i.name)}"></label><label><span>단위</span><input data-k="unit" value="${esc(i.unit)}"></label></div><div class="four">${F.map(([k,n])=>`<label><span>${n}</span><input data-k="${k}" inputmode="decimal" value="${i[k]??''}"></label>`).join('')}</div><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-k="hide" ${i.hide?'checked':''} style="width:20px;min-height:20px"> 숨기기 (기록은 남습니다)</label></fieldset>`;
 const openSet=setup('setDlg',()=>{const out=[];
-  for(const f of $('sItems').children){const g=k=>f.querySelector(`[data-k=${k}]`),o={id:f.dataset.i,name:g('name').value.trim(),unit:g('unit').value.trim(),hide:g('hide').checked};
+  for(const f of $('sItems').children){const g=k=>f.querySelector(`[data-k=${k}]`),o={id:f.dataset.i,name:g('name').value.trim(),unit:g('unit').value.trim(),hide:g('hide').checked},pin=S.items.find(i=>i.id==o.id)?.pin;if(pin!=null)o.pin=pin;
     if(!o.name){g('name').focus();return'항목 이름을 적어 주세요.'}
     for(const[k,n]of F){const t=g(k).value.trim();o[k]=t?num(t):null;if(t&&o[k]==null){g(k).focus();return`‘${o.name}’의 ${n}은 숫자로 적어 주세요.`}}
     for(const[a,b]of[['lo','hi'],['glo','ghi']])if(o[a]!=null&&o[b]!=null&&o[a]>=o[b]){g(a).focus();return`‘${o.name}’의 최저가 최고보다 작아야 합니다.`}
@@ -347,6 +357,7 @@ $('sAdd').onclick=()=>{$('sItems').insertAdjacentHTML('beforeend',itemRow({...I(
 $('setBtn').onclick=setForm;
 $('addFirst').onclick=()=>recForm();
 $('items').onclick=e=>{const b=e.target.closest('[data-i]');if(b){choose(b.dataset.i);$('items').querySelector('[aria-pressed=true]').focus({preventScroll:true})}};
+$('star').onclick=()=>{const i=S.items.find(i=>i.id==sel),on=!keeper()(i);commit(on?`‘${short(i.name)}’ 계속 보기`:`‘${short(i.name)}’ 그 외로 옮김`,()=>i.pin=on)};
 $('cards').onclick=e=>{const b=e.target.closest('[data-r]');if(b)recForm(b.dataset.r)};
 $('table').onclick=e=>{const b=e.target.closest('[data-r]');if(b)recForm(b.dataset.r)};
 
@@ -474,7 +485,7 @@ $('demo').onclick=()=>{demo=true;S=fresh();const ago=n=>{const d=new Date(ms(tod
 $('demoEnd').onclick=()=>{demo=false;load();$('toast').hidden=true;render()};
 addEventListener('storage',e=>{if(e.key==KEY&&!demo){load();render()}});
 try{sel=localStorage.getItem(KEY+'-sel')||''}catch{}
-load();render();
+load();render();if($('others').querySelector('[aria-pressed=true]'))$('rest').open=true;
 }
 </script>
 </body>
